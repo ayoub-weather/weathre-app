@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تطبيق الطقس بالصور والساعات</title>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; background: #eef4fa; text-align: center; padding: 24px; color: #1b2a38; margin: 0; }
+    .card { max-width: 420px; margin: auto; background: #fff; padding: 22px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+    input, button { padding: 10px; font-size: 15px; border-radius: 8px; border: 1px solid #c6d4e1; }
+    button { background: #1d6fa5; color: #fff; border: none; cursor: pointer; }
+    .icon-big { font-size: 56px; margin-top: 12px; line-height: 1.1; }
+    .temp { font-size: 40px; font-weight: bold; margin: 4px 0; }
+    .hours { display: flex; gap: 8px; overflow-x: auto; margin-top: 18px; padding-bottom: 6px; }
+    .hour-box { min-width: 68px; background: #f3f7fb; border: 1px solid #dce6f0; border-radius: 10px; padding: 8px 4px; font-size: 13px; }
+    .hour-icon { font-size: 24px; margin: 4px 0; }
+    small { display: block; margin-top: 14px; color: #5b6d7e; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>حالة الطقس بالساعة</h2>
+    <input id="city" value="Medea" placeholder="اكتب اسم المدينة">
+    <button onclick="getWeather()">عرض</button>
+    <div id="result">جاري التحميل...</div>
+    <small>بيانات الطقس من Open-Meteo (CC BY 4.0)</small>
+  </div>
+
+  <script>
+    function weatherInfo(code) {
+      if (code === 0) return { icon: '☀️', text: 'سماء صافية' };
+      if (code <= 3) return { icon: '⛅', text: 'غائم جزئياً' };
+      if (code === 45 || code === 48) return { icon: '🌫️', text: 'ضباب' };
+      if (code >= 51 && code <= 67) return { icon: '🌧️', text: 'أمطار' };
+      if (code >= 71 && code <= 77) return { icon: '❄️', text: 'ثلوج' };
+      if (code >= 80 && code <= 82) return { icon: '🌦️', text: 'زخات مطر' };
+      if (code >= 95) return { icon: '⛈️', text: 'عاصفة رعدية' };
+      return { icon: '☁️', text: 'غائم' };
+    }
+
+    async function getWeather() {
+      const city = document.getElementById('city').value.trim();
+      const box = document.getElementById('result');
+      box.textContent = 'جاري جلب الطقس...';
+      try {
+        const geoBase = ['https:', '', 'geocoding-api' + '.open-meteo.com', 'v1', 'search'].join('/');
+        const geoUrl = geoBase + '?name=' + encodeURIComponent(city) + '&count=1&language=ar';
+        const geo = await (await fetch(geoUrl)).json();
+        if (!geo.results || !geo.results.length) {
+          box.textContent = 'لم يتم العثور على المدينة.';
+          return;
+        }
+        const { latitude, longitude, name } = geo.results[0];
+        const wBase = ['https:', '', 'api' + '.open-meteo.com', 'v1', 'forecast'].join('/');
+        const wUrl = wBase + '?latitude=' + latitude + '&longitude=' + longitude +
+          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code' +
+          '&hourly=temperature_2m,weather_code&forecast_hours=12&timezone=auto';
+        const data = await (await fetch(wUrl)).json();
+        const now = weatherInfo(data.current.weather_code);
+
+        let hoursHtml = '<div class="hours">';
+        for (let i = 0; i < data.hourly.time.length; i++) {
+          const hour = data.hourly.time[i].slice(11, 16);
+          const hInfo = weatherInfo(data.hourly.weather_code[i]);
+          const hTemp = data.hourly.temperature_2m[i];
+          hoursHtml += '<div class="hour-box"><div>' + hour + '</div><div class="hour-icon">' + hInfo.icon + '</div><div><strong>' + hTemp + '°</strong></div></div>';
+        }
+        hoursHtml += '</div>';
+
+        box.innerHTML =
+          '<div class="icon-big">' + now.icon + '</div>' +
+          '<div class="temp">' + data.current.temperature_2m + '°C</div>' +
+          '<div>' + name + ' — ' + now.text + '</div>' +
+          '<div>الرطوبة: ' + data.current.relative_humidity_2m + '% | الرياح: ' + data.current.wind_speed_10m + ' كم/سا</div>' +
+          hoursHtml;
+      } catch (err) {
+        box.textContent = 'تفاصيل الخطأ: ' + err.message;
+      }
+    }
+    getWeather();
+  </script>
+</body>
+</html>
