@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>تطبيق الطقس</title>
+  <title>تطبيق الطقس - توقعات 7 أيام</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,132 +17,76 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      padding: 20px 12px;
       color: #fff;
-      background: linear-gradient(120deg, #1e3c72, #2a5298, #4facfe);
-      background-size: 300% 300%;
-      animation: moveSky 12s ease-in-out infinite;
-      transition: background 0.8s ease;
+      background: #0f172a;
+      overflow-x: hidden;
     }
 
-    body.clear {
-      background: linear-gradient(120deg, #f7971e, #ffd200, #56ccf2);
-      background-size: 300% 300%;
-    }
-
-    body.cloudy {
-      background: linear-gradient(120deg, #4b6cb7, #757f9a, #b8c6db);
-      background-size: 300% 300%;
-    }
-
-    body.rain {
-      background: linear-gradient(120deg, #141e30, #243b55, #3a6073);
-      background-size: 300% 300%;
-    }
-
-    body.snow {
-      background: linear-gradient(120deg, #83a4d4, #b6fbff, #e0eafc);
-      background-size: 300% 300%;
-      color: #16222a;
-    }
-
-    body.storm {
-      background: linear-gradient(120deg, #0f2027, #203a43, #2c5364);
-      background-size: 300% 300%;
-    }
-
-    @keyframes moveSky {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    .scene {
+    .media-bg {
       position: fixed;
       inset: 0;
-      pointer-events: none;
-      overflow: hidden;
       z-index: 0;
+      overflow: hidden;
+      background: #0f172a;
     }
 
-    .cloud {
+    .bg-photo,
+    .bg-video {
       position: absolute;
-      background: rgba(255, 255, 255, 0.28);
-      border-radius: 999px;
-      filter: blur(2px);
-      animation: drift linear infinite;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.8s ease;
     }
 
-    .cloud.c1 { width: 220px; height: 64px; top: 14%; left: -240px; animation-duration: 28s; }
-    .cloud.c2 { width: 300px; height: 82px; top: 32%; left: -320px; animation-duration: 38s; animation-delay: 6s; }
-    .cloud.c3 { width: 180px; height: 54px; top: 70%; left: -200px; animation-duration: 32s; animation-delay: 12s; }
-
-    @keyframes drift {
-      from { transform: translateX(0); }
-      to { transform: translateX(calc(100vw + 380px)); }
+    .bg-photo {
+      animation: slowPan 24s ease-in-out infinite alternate;
+      transform-origin: center center;
     }
 
-    .sun-orb {
+    .bg-video {
+      display: none;
+    }
+
+    .overlay {
       position: absolute;
-      width: 190px;
-      height: 190px;
-      top: 10%;
-      left: 10%;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 244, 179, 0.9), rgba(255, 200, 55, 0.1) 70%);
-      animation: pulseSun 5s ease-in-out infinite;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(15, 23, 42, 0.45) 0%,
+        rgba(15, 23, 42, 0.68) 100%
+      );
     }
 
-    @keyframes pulseSun {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.12); opacity: 1; }
-    }
-
-    .particle {
-      position: absolute;
-      top: -20px;
-      animation: fall linear infinite;
-    }
-
-    .rain-drop {
-      width: 2px;
-      height: 18px;
-      background: rgba(255, 255, 255, 0.55);
-    }
-
-    .snow-flake {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.9);
-    }
-
-    @keyframes fall {
-      to { transform: translateY(110vh); }
+    @keyframes slowPan {
+      0% { transform: scale(1.02) translate(0, 0); }
+      100% { transform: scale(1.14) translate(-1.5%, -1.5%); }
     }
 
     .card {
       position: relative;
       z-index: 1;
-      width: min(92vw, 420px);
-      padding: 24px;
+      width: min(94vw, 520px);
+      padding: 22px;
       border-radius: 22px;
-      background: rgba(15, 23, 42, 0.42);
+      background: rgba(15, 23, 42, 0.48);
       backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
       text-align: center;
     }
 
     h1 {
-      font-size: 1.4rem;
-      margin-bottom: 16px;
+      font-size: 1.35rem;
+      margin-bottom: 14px;
     }
 
     form {
       display: flex;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     input {
@@ -170,33 +114,34 @@
     }
 
     .city {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
     }
 
     .temp {
-      font-size: 3.4rem;
+      font-size: 3.2rem;
       font-weight: 800;
-      margin: 8px 0;
+      margin: 6px 0;
     }
 
     .status {
-      font-size: 1.05rem;
+      font-size: 1rem;
       opacity: 0.95;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .details {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      margin-bottom: 18px;
     }
 
     .box {
       background: rgba(255, 255, 255, 0.14);
       padding: 10px 6px;
       border-radius: 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
     .box span {
@@ -205,18 +150,66 @@
       margin-top: 4px;
     }
 
+    .forecast-title {
+      text-align: right;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .forecast-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .forecast-row {
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr 1fr;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 0.9rem;
+    }
+
+    .day-name {
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .day-cond {
+      text-align: center;
+      opacity: 0.92;
+    }
+
+    .day-temps {
+      text-align: left;
+      font-weight: 700;
+      direction: ltr;
+    }
+
+    .min-temp {
+      opacity: 0.75;
+      font-weight: 500;
+    }
+
     .msg {
       margin-top: 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       min-height: 1.2em;
     }
   </style>
 </head>
-<body class="cloudy">
-  <div class="scene" id="scene"></div>
+<body>
+  <div class="media-bg">
+    <img id="bgPhoto" class="bg-photo" alt="خلفية الطقس" />
+    <video id="bgVideo" class="bg-video" autoplay muted loop playsinline></video>
+    <div class="overlay"></div>
+  </div>
 
   <main class="card">
-    <h1>أحوال الطقس المباشرة</h1>
+    <h1>أحوال الطقس وتوقعات 7 أيام</h1>
 
     <form id="searchForm">
       <input id="cityInput" type="text" placeholder="اكتب اسم المدينة (مثلاً: المدية)" required />
@@ -233,11 +226,15 @@
       <div class="box">الرياح<span id="windSpeed">-- كم/س</span></div>
     </div>
 
+    <h2 class="forecast-title">توقعات 7 أيام القادمة</h2>
+    <div class="forecast-list" id="forecastList"></div>
+
     <div class="msg" id="message"></div>
   </main>
 
   <script>
-    const scene = document.getElementById("scene");
+    const bgPhoto = document.getElementById("bgPhoto");
+    const bgVideo = document.getElementById("bgVideo");
     const form = document.getElementById("searchForm");
     const cityInput = document.getElementById("cityInput");
     const cityNameEl = document.getElementById("cityName");
@@ -246,46 +243,83 @@
     const feelsEl = document.getElementById("feelsLike");
     const humidityEl = document.getElementById("humidity");
     const windEl = document.getElementById("windSpeed");
+    const forecastListEl = document.getElementById("forecastList");
     const messageEl = document.getElementById("message");
 
+    // ضع ملفات فيديو MP4 محلية في مجلد media بجانب هذا الملف لتشتغل تلقائياً،
+    // وإذا لم تكن موجودة تُعرض صور الطقس الحقيقية المتحركة تلقائياً.
+    const WEATHER_MEDIA = {
+      clear: {
+        video: "media/clear.mp4",
+        photo: "https://unsplash.com"
+      },
+      cloudy: {
+        video: "media/cloudy.mp4",
+        photo: "https://unsplash.com"
+      },
+      rain: {
+        video: "media/rain.mp4",
+        photo: "https://unsplash.com"
+      },
+      snow: {
+        video: "media/snow.mp4",
+        photo: "https://unsplash.com"
+      },
+      storm: {
+        video: "media/storm.mp4",
+        photo: "https://unsplash.com"
+      }
+    };
+
     function describeCode(code) {
-      if (code === 0) return { text: "سماء صافية ومشمسة", theme: "clear" };
-      if ([1, 2, 3, 45, 48].includes(code)) return { text: "غائم جزئياً أو ضبابي", theme: "cloudy" };
+      if (code === 0) return { text: "صافي ومشمس", theme: "clear" };
+      if ([1, 2, 3, 45, 48].includes(code)) return { text: "غائم أو ضبابي", theme: "cloudy" };
       if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
         return { text: "أمطار", theme: "rain" };
       }
-      if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: "تساقط ثلوج", theme: "snow" };
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: "ثلوج", theme: "snow" };
       if ([95, 96, 99].includes(code)) return { text: "عاصفة رعدية", theme: "storm" };
-      return { text: "طقس متقلب", theme: "cloudy" };
+      return { text: "متقلب", theme: "cloudy" };
     }
 
-    function renderBackground(theme) {
-      document.body.className = theme;
-      scene.innerHTML = "";
+    function applyWeatherMedia(theme) {
+      const media = WEATHER_MEDIA[theme] || WEATHER_MEDIA.cloudy;
+      bgPhoto.src = media.photo;
+      bgPhoto.style.display = "block";
 
-      if (theme === "clear") {
-        const sun = document.createElement("div");
-        sun.className = "sun-orb";
-        scene.appendChild(sun);
-      }
+      bgVideo.style.display = "none";
+      bgVideo.onloadeddata = () => {
+        bgVideo.style.display = "block";
+        bgVideo.play().catch(() => {});
+      };
+      bgVideo.onerror = () => {
+        bgVideo.style.display = "none";
+      };
+      bgVideo.src = media.video;
+    }
 
-      ["c1", "c2", "c3"].forEach((cls) => {
-        const cloud = document.createElement("div");
-        cloud.className = `cloud ${cls}`;
-        scene.appendChild(cloud);
+    function formatDayName(dateStr, index) {
+      if (index === 0) return "اليوم";
+      const date = new Date(`${dateStr}T12:00:00`);
+      return new Intl.DateTimeFormat("ar-DZ", { weekday: "long" }).format(date);
+    }
+
+    function renderForecast(daily) {
+      forecastListEl.innerHTML = "";
+      daily.time.forEach((dateStr, i) => {
+        const info = describeCode(daily.weather_code[i]);
+        const maxT = Math.round(daily.temperature_2m_max[i]);
+        const minT = Math.round(daily.temperature_2m_min[i]);
+
+        const row = document.createElement("div");
+        row.className = "forecast-row";
+        row.innerHTML = `
+          <div class="day-name">${formatDayName(dateStr, i)}</div>
+          <div class="day-cond">${info.text}</div>
+          <div class="day-temps">${maxT}° <span class="min-temp">/ ${minT}°</span></div>
+        `;
+        forecastListEl.appendChild(row);
       });
-
-      if (theme === "rain" || theme === "storm" || theme === "snow") {
-        const count = theme === "snow" ? 45 : 70;
-        for (let i = 0; i < count; i++) {
-          const drop = document.createElement("div");
-          drop.className = `particle ${theme === "snow" ? "snow-flake" : "rain-drop"}`;
-          drop.style.left = `${Math.random() * 100}vw`;
-          drop.style.animationDuration = `${theme === "snow" ? 4 + Math.random() * 4 : 0.7 + Math.random() * 0.7}s`;
-          drop.style.animationDelay = `${Math.random() * 3}s`;
-          scene.appendChild(drop);
-        }
-      }
     }
 
     async function loadWeather(city) {
@@ -301,34 +335,19 @@
         }
 
         const place = geoData.results[0];
-        const weatherUrl = `https://open-meteo.com{place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`;
+        const weatherUrl =
+          `https://open-meteo.com{place.latitude}&longitude=${place.longitude}` +
+          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=7&timezone=auto`;
+
         const weatherRes = await fetch(weatherUrl);
         const weatherData = await weatherRes.json();
         const current = weatherData.current;
 
         const info = describeCode(current.weather_code);
-        renderBackground(info.theme);
+        applyWeatherMedia(info.theme);
 
         cityNameEl.textContent = place.country ? `${place.name}، ${place.country}` : place.name;
         tempEl.textContent = `${Math.round(current.temperature_2m)}°C`;
         descEl.textContent = info.text;
         feelsEl.textContent = `${Math.round(current.apparent_temperature)}°C`;
-        humidityEl.textContent = `${current.relative_humidity_2m}%`;
-        windEl.textContent = `${Math.round(current.wind_speed_10m)} كم/س`;
-        messageEl.textContent = "";
-      } catch (err) {
-        messageEl.textContent = "تعذر الاتصال بخدمة الطقس. تحقق من الإنترنت.";
-      }
-    }
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const city = cityInput.value.trim();
-      if (city) loadWeather(city);
-    });
-
-    renderBackground("cloudy");
-    loadWeather("المدية");
-  </script>
-</body>
-</html>
