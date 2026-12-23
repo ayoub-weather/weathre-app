@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>تطبيق الطقس - توقعات 7 أيام</title>
+  <title>تطبيق الطقس المباشر</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,16 +19,16 @@
       justify-content: center;
       padding: 20px 12px;
       color: #fff;
-      background: linear-gradient(135deg, #0f172a, #1e3a8a, #0284c7);
+      background: #0b132b;
       overflow-x: hidden;
     }
 
-    .media-bg {
+    .media-stage {
       position: fixed;
       inset: 0;
       z-index: 0;
       overflow: hidden;
-      background: linear-gradient(135deg, #0f172a, #1e3a8a, #0284c7);
+      background: linear-gradient(145deg, #0b132b, #1c2541, #3a506b);
     }
 
     .bg-photo,
@@ -38,199 +38,213 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: opacity 0.8s ease;
+      transition: opacity 0.9s ease;
     }
 
     .bg-photo {
-      animation: slowPan 24s ease-in-out infinite alternate;
-      transform-origin: center center;
+      opacity: 1;
+      animation: kenBurns 22s ease-in-out infinite alternate;
     }
 
     .bg-video {
-      display: none;
+      opacity: 0;
     }
 
-    .overlay {
+    .bg-video.ready {
+      opacity: 0.92;
+    }
+
+    .shade {
       position: absolute;
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(15, 23, 42, 0.42) 0%,
-        rgba(15, 23, 42, 0.72) 100%
+        rgba(8, 15, 32, 0.36) 0%,
+        rgba(8, 15, 32, 0.72) 100%
       );
     }
 
-    @keyframes slowPan {
+    @keyframes kenBurns {
       0% { transform: scale(1.02) translate(0, 0); }
-      100% { transform: scale(1.14) translate(-1.5%, -1.5%); }
+      100% { transform: scale(1.16) translate(-1.8%, -1.4%); }
     }
 
-    .card {
+    .app {
       position: relative;
       z-index: 1;
-      width: min(94vw, 520px);
-      padding: 22px;
-      border-radius: 22px;
-      background: rgba(15, 23, 42, 0.52);
-      backdrop-filter: blur(14px);
+      width: min(94vw, 500px);
+      padding: 24px 20px;
+      border-radius: 26px;
+      background: rgba(15, 23, 42, 0.44);
+      backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.24);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
       text-align: center;
-    }
-
-    h1 {
-      font-size: 1.35rem;
-      margin-bottom: 14px;
     }
 
     form {
       display: flex;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     input {
       flex: 1;
-      padding: 11px 14px;
-      border: none;
-      border-radius: 12px;
-      font-size: 1rem;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.98rem;
       outline: none;
     }
 
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
     button {
-      padding: 11px 16px;
+      padding: 12px 18px;
       border: none;
-      border-radius: 12px;
-      background: #0ea5e9;
-      color: #fff;
+      border-radius: 14px;
+      background: #38bdf8;
+      color: #082f49;
       font-size: 0.95rem;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
     }
 
     button:hover {
-      background: #0284c7;
+      background: #7dd3fc;
     }
 
     .city {
-      font-size: 1.2rem;
-      font-weight: 700;
+      font-size: 1.35rem;
+      font-weight: 800;
     }
 
     .temp {
-      font-size: 3.2rem;
+      font-size: 3.8rem;
       font-weight: 800;
-      margin: 6px 0;
+      line-height: 1.1;
+      margin: 8px 0 4px;
     }
 
-    .status {
-      font-size: 1rem;
-      opacity: 0.95;
-      margin-bottom: 14px;
+    .desc {
+      font-size: 1.05rem;
+      opacity: 0.94;
+      margin-bottom: 16px;
     }
 
-    .details {
+    .metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 18px;
     }
 
-    .box {
-      background: rgba(255, 255, 255, 0.14);
+    .metric {
       padding: 10px 6px;
-      border-radius: 12px;
-      font-size: 0.88rem;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 0.85rem;
     }
 
-    .box span {
+    .metric strong {
       display: block;
-      font-weight: 700;
       margin-top: 4px;
+      font-size: 0.98rem;
     }
 
-    .forecast-title {
+    .strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+    }
+
+    .hour-chip {
+      min-width: 68px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.11);
+      font-size: 0.82rem;
+    }
+
+    .hour-chip strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.92rem;
+    }
+
+    .section-title {
       text-align: right;
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+      opacity: 0.92;
     }
 
-    .forecast-list {
+    .days {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
 
-    .forecast-row {
+    .day-row {
       display: grid;
       grid-template-columns: 1.1fr 1.1fr 1fr;
       align-items: center;
       padding: 9px 12px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.12);
-      font-size: 0.9rem;
+      background: rgba(255, 255, 255, 0.11);
+      font-size: 0.89rem;
     }
 
-    .day-name {
-      text-align: right;
-      font-weight: 700;
-    }
+    .day-row .name { text-align: right; font-weight: 700; }
+    .day-row .cond { text-align: center; opacity: 0.9; }
+    .day-row .range { text-align: left; direction: ltr; font-weight: 700; }
+    .day-row .low { opacity: 0.72; font-weight: 500; }
 
-    .day-cond {
-      text-align: center;
-      opacity: 0.92;
-    }
-
-    .day-temps {
-      text-align: left;
-      font-weight: 700;
-      direction: ltr;
-    }
-
-    .min-temp {
-      opacity: 0.75;
-      font-weight: 500;
-    }
-
-    .msg {
+    .note {
       margin-top: 12px;
-      font-size: 0.88rem;
-      min-height: 1.2em;
+      font-size: 0.84rem;
       color: #fde68a;
+      min-height: 1.2em;
     }
   </style>
 </head>
 <body>
-  <div class="media-bg">
+  <div class="media-stage">
     <img id="bgPhoto" class="bg-photo" alt="خلفية الطقس" />
-    <video id="bgVideo" class="bg-video" autoplay muted loop playsinline></video>
-    <div class="overlay"></div>
+    <video id="bgVideo" class="bg-video" autoplay muted loop playsinline preload="auto"></video>
+    <div class="shade"></div>
   </div>
 
-  <main class="card">
-    <h1>أحوال الطقس وتوقعات 7 أيام</h1>
-
+  <main class="app">
     <form id="searchForm">
-      <input id="cityInput" type="text" placeholder="اكتب اسم المدينة (مثلاً: المدية أو Medea)" required />
+      <input id="cityInput" type="text" placeholder="ابحث عن مدينة (المدية أو Medea)" required />
       <button type="submit">عرض</button>
     </form>
 
     <div class="city" id="cityName">المدية</div>
-    <div class="temp" id="tempValue">--°C</div>
-    <div class="status" id="weatherDesc">جاري تحميل الطقس...</div>
+    <div class="temp" id="tempValue">--°</div>
+    <div class="desc" id="weatherDesc">جاري تحميل الطقس المباشر...</div>
 
-    <div class="details">
-      <div class="box">الإحساس<span id="feelsLike">--°C</span></div>
-      <div class="box">الرطوبة<span id="humidity">--%</span></div>
-      <div class="box">الرياح<span id="windSpeed">-- كم/س</span></div>
+    <div class="metrics">
+      <div class="metric">الإحساس<strong id="feelsLike">--°</strong></div>
+      <div class="metric">الرطوبة<strong id="humidity">--%</strong></div>
+      <div class="metric">الرياح<strong id="windSpeed">-- كم/س</strong></div>
     </div>
 
-    <h2 class="forecast-title">توقعات 7 أيام القادمة</h2>
-    <div class="forecast-list" id="forecastList"></div>
+    <div class="section-title">الساعات القادمة</div>
+    <div class="strip" id="hourlyStrip"></div>
 
-    <div class="msg" id="message"></div>
+    <div class="section-title">توقعات 7 أيام</div>
+    <div class="days" id="daysList"></div>
+
+    <div class="note" id="statusNote"></div>
   </main>
 
   <script>
@@ -244,33 +258,66 @@
     const feelsEl = document.getElementById("feelsLike");
     const humidityEl = document.getElementById("humidity");
     const windEl = document.getElementById("windSpeed");
-    const forecastListEl = document.getElementById("forecastList");
-    const messageEl = document.getElementById("message");
+    const hourlyStripEl = document.getElementById("hourlyStrip");
+    const daysListEl = document.getElementById("daysList");
+    const statusNoteEl = document.getElementById("statusNote");
 
-    // ضع ملفات فيديو MP4 محلية في مجلد media بجانب الملف لتشتغل تلقائياً
-    // أو ضع صورك المحلية media/clear.jpg وغيرها إن أردت العمل بدون صور خارجية
-    const WEATHER_MEDIA = {
+    const buildUrl = (host, path, params) => {
+      const url = new URL(`https://${host}${path}`);
+      Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+      return url.toString();
+    };
+
+    const pexelsVideo = (id) =>
+      buildUrl("www.pexels.com", `/download/video/${id}/`, {});
+
+    const unsplashPhoto = (id) =>
+      buildUrl("https://unsplash.com", `/photo-${id}`, {
+        auto: "format",
+        fit: "crop",
+        w: 1600,
+        q: 80
+      });
+
+    const SCENES = {
       clear: {
-        video: "media/clear.mp4",
-        photo: "https://unsplash.com"
+        videos: [pexelsVideo(28952800)],
+        photos: [
+          unsplashPhoto("1507525428034-b723cf961d3e"),
+          unsplashPhoto("1500382017468-9049fed747ef")
+        ]
       },
       cloudy: {
-        video: "media/cloudy.mp4",
-        photo: "https://unsplash.com"
+        videos: [pexelsVideo(28952800), pexelsVideo(34397095)],
+        photos: [
+          unsplashPhoto("1534088568595-a066f410bcda"),
+          unsplashPhoto("1501630834273-4b5604d2ee31")
+        ]
       },
       rain: {
-        video: "media/rain.mp4",
-        photo: "https://unsplash.com"
+        videos: [pexelsVideo(26736161), pexelsVideo(27135368), pexelsVideo(16714014)],
+        photos: [
+          unsplashPhoto("1519692933481-e162a57d6721"),
+          unsplashPhoto("1515694346937-94d85e41e6f0")
+        ]
       },
       snow: {
-        video: "media/snow.mp4",
-        photo: "https://unsplash.com"
+        videos: [pexelsVideo(31290322), pexelsVideo(41590571)],
+        photos: [
+          unsplashPhoto("1491002052546-bf38f186af56"),
+          unsplashPhoto("1483664852095-d6cc6870702d")
+        ]
       },
       storm: {
-        video: "media/storm.mp4",
-        photo: "https://unsplash.com"
+        videos: [pexelsVideo(37872699), pexelsVideo(37872704)],
+        photos: [
+          unsplashPhoto("1605727216801-e27ce1d0cc28"),
+          unsplashPhoto("1500674425229-f692875b0ab7")
+        ]
       }
     };
+
+    let slideTimer = null;
 
     function describeCode(code) {
       if (code === 0) return { text: "صافي ومشمس", theme: "clear" };
@@ -280,79 +327,53 @@
       }
       if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: "ثلوج", theme: "snow" };
       if ([95, 96, 99].includes(code)) return { text: "عاصفة رعدية", theme: "storm" };
-      return { text: "متقلب", theme: "cloudy" };
+      return { text: "طقس متقلب", theme: "cloudy" };
     }
 
-    function applyWeatherMedia(theme) {
-      const media = WEATHER_MEDIA[theme] || WEATHER_MEDIA.cloudy;
-      bgPhoto.style.display = "block";
-      bgPhoto.onerror = () => {
-        bgPhoto.style.display = "none";
-      };
-      bgPhoto.src = media.photo;
+    function playScene(theme) {
+      const scene = SCENES[theme] || SCENES.cloudy;
+      let photoIdx = 0;
+      let videoIdx = 0;
 
-      bgVideo.style.display = "none";
-      bgVideo.onloadeddata = () => {
-        bgVideo.style.display = "block";
+      clearInterval(slideTimer);
+      bgPhoto.src = scene.photos[0];
+      slideTimer = setInterval(() => {
+        photoIdx = (photoIdx + 1) % scene.photos.length;
+        bgPhoto.src = scene.photos[photoIdx];
+      }, 9000);
+
+      const tryNextVideo = () => {
+        if (videoIdx >= scene.videos.length) {
+          bgVideo.classList.remove("ready");
+          return;
+        }
+        bgVideo.src = scene.videos[videoIdx++];
+        bgVideo.load();
+      };
+
+      bgVideo.oncanplay = () => {
+        bgVideo.classList.add("ready");
         bgVideo.play().catch(() => {});
       };
       bgVideo.onerror = () => {
-        bgVideo.style.display = "none";
+        bgVideo.classList.remove("ready");
+        tryNextVideo();
       };
-      bgVideo.src = media.video;
+      bgVideo.onended = () => {
+        videoIdx = videoIdx % scene.videos.length;
+        tryNextVideo();
+      };
+
+      tryNextVideo();
     }
 
-    function formatDayName(dateStr, index) {
-      if (index === 0) return "اليوم";
-      const date = new Date(`${dateStr}T12:00:00`);
-      return new Intl.DateTimeFormat("ar-DZ", { weekday: "long" }).format(date);
+    function formatDay(dateStr, idx) {
+      if (idx === 0) return "اليوم";
+      const d = new Date(`${dateStr}T12:00:00`);
+      return new Intl.DateTimeFormat("ar-DZ", { weekday: "long" }).format(d);
     }
 
-    function renderForecast(daily) {
-      forecastListEl.innerHTML = "";
-      daily.time.forEach((dateStr, i) => {
-        const info = describeCode(daily.weather_code[i]);
-        const maxT = Math.round(daily.temperature_2m_max[i]);
-        const minT = Math.round(daily.temperature_2m_min[i]);
-
-        const row = document.createElement("div");
-        row.className = "forecast-row";
-        row.innerHTML = `
-          <div class="day-name">${formatDayName(dateStr, i)}</div>
-          <div class="day-cond">${info.text}</div>
-          <div class="day-temps">${maxT}° <span class="min-temp">/ ${minT}°</span></div>
-        `;
-        forecastListEl.appendChild(row);
-      });
-    }
-
-    async function searchCity(query) {
-      const geoUrl =
-        `https://open-meteo.com{encodeURIComponent(query)}` +
-        `&count=1&language=ar&format=json`;
-      const geoRes = await fetch(geoUrl);
-      if (!geoRes.ok) {
-        throw new Error(`فشل البحث عن المدينة (HTTP ${geoRes.status})`);
-      }
-      const geoData = await geoRes.json();
-      return geoData.results && geoData.results.length > 0 ? geoData.results[0] : null;
-    }
-
-    async function loadWeather(city, fallbackQuery = "") {
-      messageEl.textContent = "جاري البحث عن المدينة...";
-      try {
-        let place = await searchCity(city);
-        if (!place && fallbackQuery) {
-          place = await searchCity(fallbackQuery);
-        }
-
-        if (!place) {
-          messageEl.textContent = "لم يتم العثور على هذه المدينة. جرّب كتابتها باللاتينية مثل Medea.";
-          return;
-        }
-
-        const weatherUrl =
-          `https://open-meteo.com{place.latitude}&longitude=${place.longitude}` +
-          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m` +
-
-        
+    function renderHourly(hourly, currentIso) {
+      hourlyStripEl.innerHTML = "";
+      const start = Math.max(0, hourly.time.findIndex((t) => t >= currentIso.slice(0, 13)));
+      const slice = hourly.time.slice(start, start + 8);
