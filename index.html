@@ -3,29 +3,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>أيوب للطقس - أحوال الطقس لـ 7 و10 أيام</title>
+  <title>أيوب للطقس - أحوال الطقس اليوم وغداً ولـ 7 و10 أيام</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon-192.png" type="image/png" />
   <meta name="theme-color" content="#0284c7" />
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      padding: 12px;
+      padding: 0;
       min-height: 100vh;
       background: transparent;
       font-family: system-ui, -apple-system, sans-serif;
       color: #0f172a;
     }
+    body { padding: 14px; }
+    #weatherBgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #autoConditionsBox {
+      position: relative;
+      z-index: 1;
+      max-width: 580px;
+      margin: 12px auto;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(8px);
+      direction: rtl;
+      text-align: right;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+    }
   </style>
 </head>
 <body>
-  <canvas id="weatherBgCanvas" style="position:fixed; inset:0; width:100vw; height:100vh; z-index:-1; pointer-events:none;"></canvas>
+  <canvas id="weatherBgCanvas"></canvas>
 
-  <section id="autoConditionsBox" style="max-width:560px; margin:12px auto; padding:16px; border-radius:16px; background:rgba(255,255,255,0.86); backdrop-filter:blur(8px); direction:rtl; text-align:right; box-shadow:0 8px 24px rgba(15,23,42,0.14);">
+  <section id="autoConditionsBox">
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-      <input id="citySearchInput" type="text" placeholder="ابحث عن أي ولاية أو مدينة في العالم..." style="flex:1; min-width:170px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;" />
-      <button type="button" id="citySearchBtn" style="padding:8px 12px; border:none; border-radius:8px; background:#0f172a; color:#fff; cursor:pointer;">بحث</button>
+      <input id="citySearchInput" type="text" placeholder="اكتب اسم أي ولاية أو مدينة في العالم..." style="flex:1; min-width:170px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;" />
+      <button type="button" id="citySearchBtn" style="padding:8px 14px; border:none; border-radius:8px; background:#0f172a; color:#fff; cursor:pointer;">بحث</button>
       <button type="button" id="gpsRefreshBtn" style="padding:8px 12px; border:none; border-radius:8px; background:#0284c7; color:#fff; cursor:pointer;">تحديث GPS</button>
     </div>
 
@@ -39,16 +61,20 @@
       </div>
     </div>
 
+    <div id="nowSummary" style="margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(2,132,199,0.12); font-size:15px;"></div>
+    <div id="tomorrowSummary" style="margin-top:8px; padding:10px 12px; border-radius:10px; background:rgba(14,165,233,0.16); border:1px solid rgba(2,132,199,0.28); font-size:15px;"></div>
     <div id="condStatus" style="margin-top:6px; font-size:12px; color:#475569;"></div>
     <div id="condList" style="margin-top:12px; display:grid; gap:10px;"></div>
   </section>
 
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/weathre-app/sw.js");
+      navigator.serviceWorker.register("/weathre-app/sw.js").then(function (reg) {
+        reg.update();
+      }).catch(function () {});
     }
 
-    const weatherStates = {
+    var weatherStates = {
       0: "صافي",
       1: "صافي غالباً",
       2: "غائم جزئياً",
@@ -72,11 +98,11 @@
       99: "عاصفة رعدية شديدة"
     };
 
-    const bgCanvas = document.getElementById("weatherBgCanvas");
-    const bgCtx = bgCanvas.getContext("2d");
-    let bgMode = "clear";
-    let bgParticles = [];
-    let flashAlpha = 0;
+    var bgCanvas = document.getElementById("weatherBgCanvas");
+    var bgCtx = bgCanvas.getContext("2d");
+    var bgMode = "clear";
+    var bgParticles = [];
+    var flashAlpha = 0;
 
     function resizeWeatherCanvas() {
       bgCanvas.width = window.innerWidth;
@@ -96,13 +122,14 @@
 
     function setupWeatherScene(code) {
       bgMode = modeFromCode(code);
-      const w = bgCanvas.width;
-      const h = bgCanvas.height;
+      var w = bgCanvas.width;
+      var h = bgCanvas.height;
       bgParticles = [];
+      var i;
 
       if (bgMode === "rain" || bgMode === "storm") {
-        const count = bgMode === "storm" ? 130 : 85;
-        for (let i = 0; i < count; i++) {
+        var rainCount = bgMode === "storm" ? 130 : 85;
+        for (i = 0; i < rainCount; i++) {
           bgParticles.push({
             x: Math.random() * w,
             y: Math.random() * h,
@@ -111,7 +138,7 @@
           });
         }
       } else if (bgMode === "snow") {
-        for (let i = 0; i < 70; i++) {
+        for (i = 0; i < 70; i++) {
           bgParticles.push({
             x: Math.random() * w,
             y: Math.random() * h,
@@ -121,22 +148,23 @@
           });
         }
       } else if (bgMode === "clouds" || bgMode === "fog") {
-        const count = bgMode === "fog" ? 12 : 8;
-        for (let i = 0; i < count; i++) {
+        var cloudCount = bgMode === "fog" ? 12 : 8;
+        for (i = 0; i < cloudCount; i++) {
           bgParticles.push({
             x: Math.random() * w,
             y: 40 + Math.random() * (h * 0.65),
             r: 55 + Math.random() * 75,
-            speed: 0.25 + Math.random() * 0.45
+            speed: 0.35 + Math.random() * 0.5
           });
         }
       }
     }
 
     function animateWeatherScene(time) {
-      const w = bgCanvas.width;
-      const h = bgCanvas.height;
-      const grad = bgCtx.createLinearGradient(0, 0, 0, h);
+      var w = bgCanvas.width;
+      var h = bgCanvas.height;
+      var grad = bgCtx.createLinearGradient(0, 0, 0, h);
+      var i;
 
       if (bgMode === "clear") {
         grad.addColorStop(0, "#0284c7");
@@ -159,20 +187,21 @@
       bgCtx.fillRect(0, 0, w, h);
 
       if (bgMode === "clear") {
-        const pulse = Math.sin(time * 0.002) * 14;
-        const sunX = w * 0.82;
-        const sunY = h * 0.16;
-        const sunGrad = bgCtx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 130 + pulse);
-        sunGrad.addColorStop(0, "rgba(254, 240, 138, 0.95)");
-        sunGrad.addColorStop(0.45, "rgba(250, 204, 21, 0.4)");
+        var pulse = Math.sin(time * 0.0025) * 16;
+        var sunX = w * 0.82;
+        var sunY = h * 0.16;
+        var sunGrad = bgCtx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 130 + pulse);
+        sunGrad.addColorStop(0, "rgba(254, 240, 138, 0.96)");
+        sunGrad.addColorStop(0.45, "rgba(250, 204, 21, 0.42)");
         sunGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
         bgCtx.fillStyle = sunGrad;
         bgCtx.beginPath();
         bgCtx.arc(sunX, sunY, 130 + pulse, 0, Math.PI * 2);
         bgCtx.fill();
       } else if (bgMode === "clouds" || bgMode === "fog") {
-        bgCtx.fillStyle = bgMode === "fog" ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.34)";
-        for (const c of bgParticles) {
+        bgCtx.fillStyle = bgMode === "fog" ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.36)";
+        for (i = 0; i < bgParticles.length; i++) {
+          var c = bgParticles[i];
           c.x += c.speed;
           if (c.x - c.r * 2 > w) c.x = -c.r * 2;
           bgCtx.beginPath();
@@ -181,10 +210,11 @@
           bgCtx.fill();
         }
       } else if (bgMode === "rain" || bgMode === "storm") {
-        bgCtx.strokeStyle = "rgba(224, 242, 254, 0.62)";
+        bgCtx.strokeStyle = "rgba(224, 242, 254, 0.65)";
         bgCtx.lineWidth = 1.6;
         bgCtx.beginPath();
-        for (const drop of bgParticles) {
+        for (i = 0; i < bgParticles.length; i++) {
+          var drop = bgParticles[i];
           bgCtx.moveTo(drop.x, drop.y);
           bgCtx.lineTo(drop.x - 3, drop.y + drop.len);
           drop.x -= 1.2;
@@ -199,14 +229,15 @@
         if (bgMode === "storm") {
           if (Math.random() < 0.008) flashAlpha = 0.55;
           if (flashAlpha > 0.01) {
-            bgCtx.fillStyle = `rgba(255,255,255,${flashAlpha})`;
+            bgCtx.fillStyle = "rgba(255,255,255," + flashAlpha + ")";
             bgCtx.fillRect(0, 0, w, h);
             flashAlpha *= 0.88;
           }
         }
       } else if (bgMode === "snow") {
         bgCtx.fillStyle = "rgba(255,255,255,0.85)";
-        for (const f of bgParticles) {
+        for (i = 0; i < bgParticles.length; i++) {
+          var f = bgParticles[i];
           f.y += f.speed;
           f.x += f.drift + Math.sin(time * 0.0015 + f.y * 0.02) * 0.4;
           if (f.y > h) {
@@ -225,43 +256,23 @@
     setupWeatherScene(0);
     requestAnimationFrame(animateWeatherScene);
 
-    let userLat = 36.2675;
-    let userLon = 2.75;
-    let userCity = "المدية، الجزائر";
-    let daysCount = 7;
+    var userLat = 36.2675;
+    var userLon = 2.75;
+    var userCity = "المدية، الجزائر";
+    var daysCount = 7;
 
     async function getCityFromCoords(lat, lon) {
       try {
-        const url = `https://openstreetmap.org{lat}&lon=${lon}&accept-language=ar`;
-        const res = await fetch(url);
-        const data = await res.json();
-        const addr = data.address || {};
-        const city = addr.city || addr.town || addr.village || addr.state || "موقعك الحالي";
-        return addr.country ? `${city}، ${addr.country}` : city;
-      } catch {
-        return `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
-      }
-    }
-
-    async function searchPlaces(query) {
-      const resultsBox = document.getElementById("searchResultsBox");
-      const statusEl = document.getElementById("condStatus");
-      const clean = query.trim();
-      if (!clean) return;
-
-      statusEl.textContent = "جاري البحث عن المكان...";
-      resultsBox.style.display = "none";
-      resultsBox.innerHTML = "";
-
-      try {
-        const url = `https://open-meteo.com{encodeURIComponent(clean)}&count=8&language=ar&format=json`;
-        const res = await fetch(url);
-        const data = await res.json();
-        const items = data.results || [];
-
-        if (items.length === 0) {
-          statusEl.textContent = "لم يتم العثور على نتائج؛ جرّب كتابة الاسم بالعربية أو الفرنسية أو الإنجليزية.";
-          return;
-        }
-
-        statusEl.textContent = "اختر الولاية أو المدينة من القائمة:";
+        var params = new URLSearchParams({
+          format: "jsonv2",
+          lat: String(lat),
+          lon: String(lon),
+          "accept-language": "ar"
+        });
+        var endpoint = "https://openstreetmap.org?" + params.toString();
+        var res = await fetch(endpoint);
+        var data = await res.json();
+        var addr = data.address || {};
+        var city = addr.city || addr.town || addr.village || addr.state || "موقعك الحالي";
+        return addr.country ? city + "، " + addr.country : city;
+      } catch (e) {
