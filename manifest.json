@@ -1,7 +1,7 @@
 {
   "name": "أيوب للطقس",
   "short_name": "الطقس",
-  "description": "تطبيق لعرض حالة الطقس بالساعة",
+  "description": "تطبيق لعرض حالة الطقس بالاسبوع",
   "start_url": "/weathre-app/",
   "scope": "/weathre-app/",
   "display": "standalone",
