@@ -5,29 +5,44 @@
 <title>توقعات الطقس</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,sans-serif;color:#fff;min-height:100vh;background:linear-gradient(#34495e,#7f9cb3,#243447)}
+body{font-family:system-ui,sans-serif;color:#fff;min-height:100vh;background:linear-gradient(#34495e,#7f9cb3,#243447);transition:background .7s}
 body.day{background:linear-gradient(#2563eb,#60a5fa,#1e3a8a)}
 body.night{background:linear-gradient(#0f172a,#1e293b,#090d16)}
 body.rain{background:linear-gradient(#1f2937,#475569,#111827)}
 body.snow{background:linear-gradient(#526d82,#9db2bf,#27374d)}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-main{position:relative;z-index:1;max-width:430px;margin:auto;padding:14px}
-header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:8px}
+main{position:relative;z-index:1;max-width:430px;margin:auto;padding:14px 14px 28px}
+header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:6px}
 header,form{margin-bottom:10px}
-button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:14px;padding:8px 12px}
-input{flex:1}
+.tools{display:flex;gap:6px}
+button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:14px;padding:8px 11px;backdrop-filter:blur(10px)}
+button{cursor:pointer}
+input{flex:1;outline:none}
+.hero{text-align:center;padding:12px 10px 16px}
+.hero .big{font-size:52px;font-weight:700;line-height:1.1}
+.hero .desc{font-size:15px;opacity:.92;margin:4px 0 8px}
+.hero .pills{display:flex;justify-content:center;gap:12px;font-size:12px;opacity:.9}
 .card{background:#121c2966;border:1px solid #ffffff38;border-radius:20px;padding:12px 14px;margin-bottom:10px;backdrop-filter:blur(12px)}
 .hdr{cursor:pointer}
 .det{display:none;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff26;font-size:12px}
 .card.open .det{display:block}
 .hrs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;margin-top:4px;font-size:10px}
 .hrs div{background:#ffffff14;border-radius:8px;padding:4px 1px}
-#note{text-align:center;font-size:11px;opacity:.85}
+.hrs span{color:#93c5fd;display:block}
+#note{text-align:center;font-size:11px;opacity:.85;margin-top:6px}
 </style>
 <canvas id="c"></canvas>
 <main>
-  <header><button id="r" type="button">↻</button><b id="city">المدية</b><button id="f" type="button">🔍</button></header>
-  <form id="sf" hidden><input id="q" placeholder="اسم المدينة"><button type="submit">بحث</button></form>
+  <header>
+    <button id="r" type="button" title="تحديث">↻</button>
+    <b id="city" style="font-size:19px">المدية</b>
+    <div class="tools">
+      <button id="gps" type="button" title="موقعي">📍</button>
+      <button id="f" type="button" title="بحث">🔍</button>
+    </div>
+  </header>
+  <form id="sf" hidden><input id="q" placeholder="اسم المدينة (مثال: الجزائر أو Artvin)"><button type="submit">بحث</button></form>
+  <section id="hero" class="hero"></section>
   <section id="out"></section>
   <p id="note">جارٍ التحميل...</p>
 </main>
@@ -39,8 +54,8 @@ let mode="clouds",pts=[],loc={lat:36.2642,lon:2.7539,name:"المدية"};
 const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
 function bg(m){
   mode=m;pts=[];
-  const n=m==="rain"?90:m==="snow"?70:m==="stars"?60:8;
-  for(let i=0;i<n;i++)pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:m==="clouds"?85:2.5,vx:m==="clouds"?.4:-.6,vy:m==="rain"?8:m==="snow"?1.2:0});
+  const n=m==="rain"?95:m==="snow"?75:m==="stars"?65:9;
+  for(let i=0;i<n;i++)pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:m==="clouds"?85:1.5+Math.random()*2,vx:m==="clouds"?.38:-.6,vy:m==="rain"?8:m==="snow"?1.2:0});
 }
 (function loop(){
   cx.clearRect(0,0,cv.width,cv.height);
@@ -56,45 +71,51 @@ function bg(m){
   requestAnimationFrame(loop);
 })();
 function info(w,d=1){
-  if(w===0)return{t:d?"مشمس":"صافٍ",i:d?"☀️":"🌙",c:d?"day":"night",b:d?"sun":"stars"};
-  if("1,2,3,45,48".split(",").includes(""+w))return{t:"غائم",i:"⛅",c:"",b:"clouds"};
+  if(w===0)return{t:d?"مشمس":"ليلة صافية",i:d?"☀️":"🌙",c:d?"day":"night",b:d?"sun":"stars"};
+  if("1,2,3,45,48".split(",").includes(""+w))return{t:w<=2?"غائم جزئياً":"غائم",i:"⛅",c:"",b:"clouds"};
   if("71,73,75,77,85,86".split(",").includes(""+w))return{t:"ثلوج",i:"🌨️",c:"snow",b:"snow"};
   return{t:"أمطار",i:"🌧️",c:"rain",b:"rain"};
 }
 function svg(a){
   const lo=Math.min(...a),sp=Math.max(1,Math.max(...a)-lo);
   const p=a.map((v,i)=>(12+i*48)+","+(42-(v-lo)/sp*32)).join(" ");
-  return'<svg viewBox="0 0 360 50" width="100%" height="46"><polyline fill="none" stroke="#f6c478" stroke-width="2.5" points="'+p+'"/></svg>';
+  return'<svg viewBox="0 0 360 50" width="100%" height="46"><polyline fill="none" stroke="#f6c478" stroke-width="2.5" stroke-linecap="round" points="'+p+'"/></svg>';
 }
 function show(j,name){
   g("city").textContent=name;
-  const cur=info(j.current.weather_code,j.current.is_day);
+  const cu=j.current,cur=info(cu.weather_code,cu.is_day);
   document.body.className=cur.c;bg(cur.b);
+  g("hero").innerHTML='<div class="big">'+Math.round(cu.temperature_2m)+'° '+cur.i+'</div><div class="desc">'+cur.t+'</div><div class="pills"><span>الإحساس: '+Math.round(cu.apparent_temperature)+'°</span><span>الرطوبة: '+Math.round(cu.relative_humidity_2m)+'%</span><span>الرياح: '+Math.round(cu.wind_speed_10m)+' كم/س</span></div>';
   const d=j.daily,h=j.hourly,sl="0,3,6,9,12,15,18,21".split(",").map(Number);
   g("out").innerHTML="";
   d.time.forEach((t,i)=>{
     const m=info(d.weather_code.at(i)),b=i*24,ht=sl.map(s=>Math.round(h.temperature_2m.at(b+s)??0));
-    const dt=new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",month:"short",day:"numeric"});
+    const dt=i===0?"اليوم":new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",month:"short",day:"numeric"});
     const el=document.createElement("article");
     el.className="card"+(i?"":" open");
-    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+Math.round(d.temperature_2m_max.at(i))+'° / '+Math.round(d.temperature_2m_min.at(i))+'° • 💧 '+Math.round(d.precipitation_probability_max.at(i)||0)+'%</div></div><div>'+m.t+' '+m.i+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max.at(i)||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum.at(i)||0).toFixed(1)+' مم</span></div>'+svg(ht)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code.at(b+s)??2,s>5&&s<19).i+'<br><b>'+ht.at(k)+'°</b></div>').join("")+'</div></div>';
+    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+Math.round(d.temperature_2m_max.at(i))+'° / '+Math.round(d.temperature_2m_min.at(i))+'° • 💧 '+Math.round(d.precipitation_probability_max.at(i)||0)+'%</div></div><div>'+m.t+' '+m.i+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max.at(i)||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum.at(i)||0).toFixed(1)+' مم</span></div>'+svg(ht)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code.at(b+s)??2,s>5&&s<19).i+'<br><b>'+ht.at(k)+'°</b><span>'+Math.round(h.precipitation_probability.at(b+s)||0)+'%</span></div>').join("")+'</div></div>';
     el.firstChild.onclick=()=>el.classList.toggle("open");
     g("out").appendChild(el);
   });
 }
 async function load(lat,lon,name){
   g("note").textContent="جارٍ التحديث...";
-  const u=API_WEATHER+lat+"&longitude="+lon+"&current=weather_code,is_day&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=5";
+  const u=API_WEATHER+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7";
   try{
     const res=await fetch(u);
     if(!res.ok)throw new Error("HTTP "+res.status);
     const j=await res.json();
     loc={lat,lon,name};show(j,name);
-    g("note").textContent="بيانات حية من Open-Meteo";
+    g("note").textContent="بيانات حية من Open-Meteo • اضغط على أي يوم للتفاصيل";
   }catch(e){g("note").textContent="خطأ: "+e.message}
 }
 g("r").onclick=()=>load(loc.lat,loc.lon,loc.name);
 g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
+g("gps").onclick=()=>{
+  if(!navigator.geolocation){g("note").textContent="الموقع الجغرافي غير مدعوم";return}
+  g("note").textContent="جارٍ تحديد موقعك...";
+  navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude.toFixed(4),p.coords.longitude.toFixed(4),"موقعي الحالي"),()=>g("note").textContent="تعذّر الوصول للموقع — فعّل GPS");
+};
 g("sf").onsubmit=async e=>{
   e.preventDefault();
   const s=g("q").value.trim();if(!s)return;
