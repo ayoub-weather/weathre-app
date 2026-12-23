@@ -33,7 +33,7 @@
       margin: 12px auto;
       padding: 16px;
       border-radius: 16px;
-      background: rgba(255, 255, 255, 0.84);
+      background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(8px);
       direction: rtl;
       text-align: right;
@@ -269,10 +269,10 @@
           lon: String(lon),
           "accept-language": "ar"
         });
-        var endpoint = "https://openstreetmap.org?" + params.toString();
-        var res = await fetch(endpoint);
+        var res = await fetch("https://openstreetmap.org?" + params.toString());
         var data = await res.json();
         var addr = data.address || {};
         var city = addr.city || addr.town || addr.village || addr.state || "موقعك الحالي";
         return addr.country ? city + "، " + addr.country : city;
       } catch (e) {
+        return lat.toFixed(2) + ", " + lon.toFixed(2);
