@@ -1,114 +1,116 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>تطبيق الطقس بالصور والساعات</title>
-  <style>
-    body { font-family: Tahoma, Arial, sans-serif; background: #eef4fa; text-align: center; padding: 24px; color: #1b2a38; margin: 0; }
-    .card { max-width: 420px; margin: auto; background: #fff; padding: 22px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
-    input, button { padding: 10px; font-size: 15px; border-radius: 8px; border: 1px solid #c6d4e1; }
-    button { background: #1d6fa5; color: #fff; border: none; cursor: pointer; }
-    .icon-big { font-size: 56px; margin-top: 12px; line-height: 1.1; }
-    .temp { font-size: 40px; font-weight: bold; margin: 4px 0; }
-    .hours { display: flex; gap: 8px; overflow-x: auto; margin-top: 18px; padding-bottom: 6px; }
-    .hour-box { min-width: 68px; background: #f3f7fb; border: 1px solid #dce6f0; border-radius: 10px; padding: 8px 4px; font-size: 13px; }
-    .hour-icon { font-size: 24px; margin: 4px 0; }
-    small { display: block; margin-top: 14px; color: #5b6d7e; }
-  </style>
-    <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#0284c7">
-
-</head>
-<body>
-  <div class="card">
-    <h2>حالة الطقس بالساعة</h2>
-    <input id="city" value="Medea" placeholder="اكتب اسم المدينة">
-    <button onclick="getWeather()">عرض</button>
-    <div id="result">جاري التحميل...</div>
-    <small>بيانات الطقس من Open-Meteo (CC BY 4.0)</small>
+<section id="autoWeatherBox" style="max-width:520px; margin:16px auto; padding:16px; border-radius:14px; background:#f0f9ff; color:#0f172a; font-family:sans-serif; direction:rtl; text-align:right;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+    <strong id="locTitle">جاري تحديد موقعك تلقائياً...</strong>
+    <div>
+      <button type="button" id="btn7" style="padding:6px 12px; border:none; border-radius:8px; background:#0284c7; color:#fff; cursor:pointer;">7 أيام</button>
+      <button type="button" id="btn10" style="padding:6px 12px; border:none; border-radius:8px; background:#cbd5e1; color:#0f172a; cursor:pointer;">10 أيام</button>
+    </div>
   </div>
+  <div id="dailyList" style="margin-top:12px; display:grid; gap:8px;"></div>
+</section>
 
-  <script>
-    function weatherInfo(code) {
-      if (code === 0) return { icon: '☀️', text: 'سماء صافية' };
-      if (code <= 3) return { icon: '⛅', text: 'غائم جزئياً' };
-      if (code === 45 || code === 48) return { icon: '🌫️', text: 'ضباب' };
-      if (code >= 51 && code <= 67) return { icon: '🌧️', text: 'أمطار' };
-      if (code >= 71 && code <= 77) return { icon: '❄️', text: 'ثلوج' };
-      if (code >= 80 && code <= 82) return { icon: '🌦️', text: 'زخات مطر' };
-      if (code >= 95) return { icon: '⛈️', text: 'عاصفة رعدية' };
-      return { icon: '☁️', text: 'غائم' };
+<script>
+  const wmoLabels = {
+    0: "صافي",
+    1: "غائم جزئياً",
+    2: "غائم جزئياً",
+    3: "غائم",
+    45: "ضباب",
+    48: "ضباب",
+    51: "رذاذ خفيف",
+    61: "أمطار خفيفة",
+    63: "أمطار متوسطة",
+    65: "أمطار غزيرة",
+    71: "ثلوج خفيفة",
+    80: "زخات مطر",
+    95: "عاصفة رعدية"
+  };
+
+  let currentLat = 36.2675;
+  let currentLon = 2.75;
+  let selectedDays = 10;
+
+  async function resolveCityName(lat, lon) {
+    try {
+      const res = await fetch(
+        `https://openstreetmap.org{lat}&lon=${lon}&accept-language=ar`
+      );
+      const data = await res.json();
+      const a = data.address || {};
+      return a.city || a.town || a.village || a.state || "موقعك الحالي";
+    } catch {
+      return "موقعك الحالي";
     }
+  }
 
-    async function getWeather() {
-      const city = document.getElementById('city').value.trim();
-      const box = document.getElementById('result');
-      box.textContent = 'جاري جلب الطقس...';
-      try {
-        const geoBase = ['https:', '', 'geocoding-api' + '.open-meteo.com', 'v1', 'search'].join('/');
-        const geoUrl = geoBase + '?name=' + encodeURIComponent(city) + '&count=1&language=ar';
-        const geo = await (await fetch(geoUrl)).json();
-        if (!geo.results || !geo.results.length) {
-          box.textContent = 'لم يتم العثور على المدينة.';
-          return;
-        }
-        const { latitude, longitude, name } = geo.results[0];
-        const wBase = ['https:', '', 'api' + '.open-meteo.com', 'v1', 'forecast'].join('/');
-        const wUrl = wBase + '?latitude=' + latitude + '&longitude=' + longitude +
-          '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code' +
-          '&hourly=temperature_2m,weather_code&forecast_hours=12&timezone=auto';
-        const data = await (await fetch(wUrl)).json();
-        const now = weatherInfo(data.current.weather_code);
+  async function loadDailyForecast(lat, lon, days, label) {
+    const titleEl = document.getElementById("locTitle");
+    const listEl = document.getElementById("dailyList");
+    titleEl.textContent = `توقعات ${days} أيام — ${label}`;
 
-        let hoursHtml = '<div class="hours">';
-        for (let i = 0; i < data.hourly.time.length; i++) {
-          const hour = data.hourly.time[i].slice(11, 16);
-          const hInfo = weatherInfo(data.hourly.weather_code[i]);
-          const hTemp = data.hourly.temperature_2m[i];
-          hoursHtml += '<div class="hour-box"><div>' + hour + '</div><div class="hour-icon">' + hInfo.icon + '</div><div><strong>' + hTemp + '°</strong></div></div>';
-        }
-        hoursHtml += '</div>';
+    const url =
+      `https://open-meteo.com{lat}&longitude=${lon}` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+      `&forecast_days=${days}&timezone=auto`;
 
-        box.innerHTML =
-          '<div class="icon-big">' + now.icon + '</div>' +
-          '<div class="temp">' + data.current.temperature_2m + '°C</div>' +
-          '<div>' + name + ' — ' + now.text + '</div>' +
-          '<div>الرطوبة: ' + data.current.relative_humidity_2m + '% | الرياح: ' + data.current.wind_speed_10m + ' كم/سا</div>' +
-          hoursHtml;
-      } catch (err) {
-        box.textContent = 'تفاصيل الخطأ: ' + err.message;
-      }
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      const d = data.daily;
+      listEl.innerHTML = d.time
+        .map((dateStr, i) => {
+          const dayName = new Date(dateStr + "T12:00:00").toLocaleDateString("ar-DZ", {
+            weekday: "long",
+            day: "numeric",
+            month: "short"
+          });
+          const status = wmoLabels[d.weather_code[i]] || "متقلب";
+          const maxT = Math.round(d.temperature_2m_max[i]);
+          const minT = Math.round(d.temperature_2m_min[i]);
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#fff; border-radius:10px;">
+              <span>${dayName}</span>
+              <span style="color:#475569;">${status}</span>
+              <strong>${maxT}° / ${minT}°</strong>
+            </div>
+          `;
+        })
+        .join("");
+    } catch {
+      listEl.textContent = "تعذّر جلب توقعات الأيام حالياً.";
     }
-    getWeather();
-  </script>
-</body>
-    <button id="installBtn" style="display:none; padding:10px 18px; background:#0284c7; color:#fff; border:none; border-radius:8px; cursor:pointer;">
-    تحميل التطبيق
-  </button>
+  }
 
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/weathre-app/sw.js");
+  function setDays(days) {
+    selectedDays = days;
+    document.getElementById("btn7").style.background = days === 7 ? "#0284c7" : "#cbd5e1";
+    document.getElementById("btn7").style.color = days === 7 ? "#fff" : "#0f172a";
+    document.getElementById("btn10").style.background = days === 10 ? "#0284c7" : "#cbd5e1";
+    document.getElementById("btn10").style.color = days === 10 ? "#fff" : "#0f172a";
+    loadDailyForecast(currentLat, currentLon, selectedDays, document.getElementById("locTitle").textContent.split("—")[1]?.trim() || "موقعك");
+  }
+
+  document.getElementById("btn7").addEventListener("click", () => setDays(7));
+  document.getElementById("btn10").addEventListener("click", () => setDays(10));
+
+  function startAutoLocation() {
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          currentLat = pos.coords.latitude;
+          currentLon = pos.coords.longitude;
+          const city = await resolveCityName(currentLat, currentLon);
+          loadDailyForecast(currentLat, currentLon, selectedDays, city);
+        },
+        () => {
+          loadDailyForecast(currentLat, currentLon, selectedDays, "المدية");
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+      );
+    } else {
+      loadDailyForecast(currentLat, currentLon, selectedDays, "المدية");
     }
+  }
 
-    let deferredPrompt;
-    const installBtn = document.getElementById("installBtn");
-
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = "inline-block";
-    });
-
-    installBtn.addEventListener("click", async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = "none";
-    });
-  </script>
-
-</html>
+  startAutoLocation();
+</script>
