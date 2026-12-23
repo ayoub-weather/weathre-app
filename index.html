@@ -19,11 +19,11 @@ header,form{margin-bottom:10px}
 button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:999px;padding:8px 13px;backdrop-filter:blur(10px);font-size:13px}
 button{cursor:pointer}
 input{flex:1;outline:none}
-.hero{text-align:center;padding:18px 16px;margin-bottom:12px;background:#121c2966;border:1px solid #ffffff38;border-radius:32px;backdrop-filter:blur(12px)}
-.hero .big{font-size:52px;font-weight:700;line-height:1.1}
-.hero .desc{font-size:15px;opacity:.92;margin:4px 0 8px}
-.hero .pills{display:flex;justify-content:center;gap:12px;font-size:12px;opacity:.9;flex-wrap:wrap}
-.card{background:#121c2966;border:1px solid #ffffff38;border-radius:28px;padding:14px 16px;margin-bottom:12px;backdrop-filter:blur(12px);overflow:hidden}
+.hero{width:260px;height:260px;margin:6px auto 14px;padding:22px 18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#121c2966;border:1px solid #ffffff44;border-radius:50%;backdrop-filter:blur(14px);box-shadow:0 14px 34px #00000038,inset 0 1px 0 #ffffff33}
+.hero .big{font-size:48px;font-weight:700;line-height:1.1}
+.hero .desc{font-size:14px;opacity:.92;margin:4px 0 8px}
+.hero .pills{display:flex;justify-content:center;gap:6px 10px;font-size:11px;opacity:.9;flex-wrap:wrap;max-width:210px}
+.card{background:#121c2966;border:1px solid #ffffff38;border-radius:28px;padding:14px 16px;margin-bottom:12px;backdrop-filter:blur(12px);overflow:hidden;box-shadow:0 10px 24px #00000028}
 .hdr{cursor:pointer}
 .det{display:none;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff26;font-size:12px}
 .card.open .det{display:block}
@@ -106,7 +106,7 @@ function show(j,name){
   const cu=j.current,cur=info(cu.weather_code,cu.is_day);
   document.body.className=cur.c;bg(cur.b);
   const d=j.daily,h=j.hourly,sl="0,3,6,9,12,15,18,21".split(",").map(Number);
-  g("hero").innerHTML='<div class="big">'+deg(cu.temperature_2m)+' <i class="emo">'+cur.i+'</i></div><div class="desc">'+cur.t+'</div><div class="pills"><span><i class="emo">🌡️</i> الإحساس: '+deg(cu.apparent_temperature)+'</span><span><i class="emo">💧</i> الرطوبة: '+Math.round(cu.relative_humidity_2m)+'%</span><span><i class="emo">💨</i> الرياح: '+Math.round(cu.wind_speed_10m)+' كم/س</span></div><div class="pills" style="margin-top:6px"><span><i class="emo">🌅</i> الشروق: '+hmTime(d.sunrise?.at(0))+'</span><span><i class="emo">🌇</i> الغروب: '+hmTime(d.sunset?.at(0))+'</span><span><i class="emo">🕶️</i> UV: '+uvLabel(d.uv_index_max?.at(0))+'</span></div>';
+  g("hero").innerHTML='<div class="big">'+deg(cu.temperature_2m)+' <i class="emo">'+cur.i+'</i></div><div class="desc">'+cur.t+'</div><div class="pills"><span><i class="emo">🌡️</i> '+deg(cu.apparent_temperature)+'</span><span><i class="emo">💧</i> '+Math.round(cu.relative_humidity_2m)+'%</span><span><i class="emo">💨</i> '+Math.round(cu.wind_speed_10m)+' كم/س</span></div><div class="pills" style="margin-top:6px"><span><i class="emo">🌅</i> '+hmTime(d.sunrise?.at(0))+'</span><span><i class="emo">🌇</i> '+hmTime(d.sunset?.at(0))+'</span><span><i class="emo">🕶️</i> '+uvLabel(d.uv_index_max?.at(0))+'</span></div>';
   g("out").innerHTML="";
   d.time.forEach((t,i)=>{
     const m=info(d.weather_code.at(i)),b=i*24,rawT=sl.map(s=>h.temperature_2m.at(b+s)??0);
