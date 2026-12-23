@@ -1,1 +1,107 @@
-
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>توقعات الطقس</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;color:#fff;min-height:100vh;background:linear-gradient(#34495e,#7f9cb3,#243447)}
+body.day{background:linear-gradient(#2563eb,#60a5fa,#1e3a8a)}
+body.night{background:linear-gradient(#0f172a,#1e293b,#090d16)}
+body.rain{background:linear-gradient(#1f2937,#475569,#111827)}
+body.snow{background:linear-gradient(#526d82,#9db2bf,#27374d)}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;z-index:1;max-width:430px;margin:auto;padding:14px}
+header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header,form{margin-bottom:10px}
+button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:14px;padding:8px 12px}
+input{flex:1}
+.card{background:#121c2966;border:1px solid #ffffff38;border-radius:20px;padding:12px 14px;margin-bottom:10px;backdrop-filter:blur(12px)}
+.hdr{cursor:pointer}
+.det{display:none;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff26;font-size:12px}
+.card.open .det{display:block}
+.hrs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;margin-top:4px;font-size:10px}
+.hrs div{background:#ffffff14;border-radius:8px;padding:4px 1px}
+#note{text-align:center;font-size:11px;opacity:.85}
+</style>
+<canvas id="c"></canvas>
+<main>
+  <header><button id="r" type="button">↻</button><b id="city">المدية</b><button id="f" type="button">🔍</button></header>
+  <form id="sf" hidden><input id="q" placeholder="اسم المدينة"><button type="submit">بحث</button></form>
+  <section id="out"></section>
+  <p id="note">جارٍ التحميل...</p>
+</main>
+<script>
+const g=id=>document.getElementById(id),cv=g("c"),cx=cv.getContext("2d");
+let mode="clouds",pts=[],loc={lat:36.2642,lon:2.7539,name:"المدية"};
+const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
+function bg(m){
+  mode=m;pts=[];
+  const n=m==="rain"?90:m==="snow"?70:m==="stars"?60:8;
+  for(let i=0;i<n;i++)pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:m==="clouds"?85:2.5,vx:m==="clouds"?.4:-.6,vy:m==="rain"?8:m==="snow"?1.2:0});
+}
+(function loop(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  if(mode==="sun"){cx.fillStyle="rgba(255,235,150,.28)";cx.beginPath();cx.arc(cv.width*.8,cv.height*.15,95,0,7);cx.fill()}
+  pts.forEach(p=>{
+    cx.fillStyle=cx.strokeStyle=mode==="rain"?"rgba(180,225,255,.55)":"rgba(255,255,255,.45)";
+    if(mode==="rain"){cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-2,p.y+12);cx.stroke()}
+    else{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.y>cv.height+20){p.y=-10;p.x=Math.random()*cv.width}
+    if(p.x>cv.width+90)p.x=-90;if(p.x<-90)p.x=cv.width+90;
+  });
+  requestAnimationFrame(loop);
+})();
+function info(w,d=1){
+  if(w===0)return[d?"مشمس":"صافٍ",d?"☀️":"🌙",d?"day":"night",d?"sun":"stars"];
+  if("1,2,3,45,48".split(",").includes(""+w))return["غائم","⛅","","clouds"];
+  if("71,73,75,77,85,86".split(",").includes(""+w))return["ثلوج","🌨️","snow","snow"];
+  return["أمطار","🌧️","rain","rain"];
+}
+function svg(a){
+  const lo=Math.min(...a),sp=Math.max(1,Math.max(...a)-lo);
+  const p=a.map((v,i)=>(12+i*48)+","+(42-(v-lo)/sp*32)).join(" ");
+  return'<svg viewBox="0 0 360 50" width="100%" height="46"><polyline fill="none" stroke="#f6c478" stroke-width="2.5" points="'+p+'"/></svg>';
+}
+function show(j,name){
+  g("city").textContent=name;
+  const cur=info(j.current.weather_code,j.current.is_day);
+  document.body.className=cur[2];bg(cur[3]);
+  const d=j.daily,h=j.hourly,sl=[0,3,6,9,12,15,18,21];
+  g("out").innerHTML="";
+  d.time.forEach((t,i)=>{
+    const m=info(d.weather_code[i]),b=i*24,ht=sl.map(s=>Math.round(h.temperature_2m[b+s]??0));
+    const dt=new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",month:"short",day:"numeric"});
+    const el=document.createElement("article");
+    el.className="card"+(i?"":" open");
+    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+Math.round(d.temperature_2m_max[i])+'° / '+Math.round(d.temperature_2m_min[i])+'° • 💧 '+Math.round(d.precipitation_probability_max[i]||0)+'%</div></div><div>'+m[0]+' '+m[1]+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max[i]||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum[i]||0).toFixed(1)+' مم</span></div>'+svg(ht)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code[b+s]??2,s>5&&s<19)[1]+'<br><b>'+ht[k]+'°</b></div>').join("")+'</div></div>';
+    el.firstChild.onclick=()=>el.classList.toggle("open");
+    g("out").appendChild(el);
+  });
+}
+async function load(lat,lon,name){
+  g("note").textContent="جارٍ التحديث...";
+  const u="https://open-meteo.com"+lat+"&longitude="+lon+"&current=weather_code,is_day&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=5";
+  try{
+    const res=await fetch(u);
+    if(!res.ok)throw 0;
+    const j=await res.json();
+    loc={lat,lon,name};show(j,name);
+    g("note").textContent="بيانات حية من Open-Meteo";
+  }catch{g("note").textContent="تعذّر الاتصال — فعّل الإنترنت وأعد المحاولة"}
+}
+g("r").onclick=()=>load(loc.lat,loc.lon,loc.name);
+g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
+g("sf").onsubmit=async e=>{
+  e.preventDefault();
+  const s=g("q").value.trim();if(!s)return;
+  const u="https://open-meteo.com"+encodeURIComponent(s)+"&count=1&language=ar";
+  try{
+    const x=(await (await fetch(u)).json()).results?.[0];
+    if(x){g("sf").hidden=true;load(x.latitude,x.longitude,x.name)}
+  }catch{g("note").textContent="تعذّر البحث عن المدينة"}
+};
+bg("clouds");load(loc.lat,loc.lon,loc.name);
+</script>
+</html>
