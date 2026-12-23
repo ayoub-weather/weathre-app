@@ -54,6 +54,7 @@ body.snow{background:linear-gradient(180deg,#5d7691,#a5b8ca 58%,#3c4d5e)}
   <p class="note" id="note">جارٍ تحميل الطقس...</p>
 </main>
 <script>
+const nums = function (s) { return s.split(",").map(Number); };
 const cv = document.getElementById("bg");
 const cx = cv.getContext("2d");
 let mode = "clouds";
@@ -91,7 +92,8 @@ function tick() {
     cx.fillStyle = g;
     cx.fillRect(0, 0, cv.width, cv.height);
   }
-  for (const p of pts) {
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts.at(i);
     if (mode === "rain") {
       cx.strokeStyle = "rgba(186,230,253," + p.a + ")";
       cx.lineWidth = 1.4;
@@ -125,10 +127,19 @@ function tick() {
   requestAnimationFrame(tick);
 }
 
+const cloudCodes = nums("1,2,3,45,48");
+const snowCodes = nums("71,73,75,77,85,86");
+
 function metaOf(code, isDay) {
-  if (code === 0) return { label: isDay ? "صافٍ ومشمس" : "ليلة صافية", icon: isDay ? "☀️" : "🌙", cls: isDay ? "day" : "night", bg: isDay ? "sun" : "stars" };
-  if ([1, 2, 3, 45, 48].includes(code)) return { label: code <= 2 ? "غائم جزئياً" : "غائم", icon: "⛅", cls: "", bg: "clouds" };
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: "ثلوج متوقعة", icon: "🌨️", cls: "snow", bg: "snow" };
+  if (code === 0) {
+    return { label: isDay ? "صافٍ ومشمس" : "ليلة صافية", icon: isDay ? "☀️" : "🌙", cls: isDay ? "day" : "night", bg: isDay ? "sun" : "stars" };
+  }
+  if (cloudCodes.indexOf(code) !== -1) {
+    return { label: code <= 2 ? "غائم جزئياً" : "غائم", icon: "⛅", cls: "", bg: "clouds" };
+  }
+  if (snowCodes.indexOf(code) !== -1) {
+    return { label: "ثلوج متوقعة", icon: "🌨️", cls: "snow", bg: "snow" };
+  }
   return { label: "أمطار متفرقة", icon: "🌧️", cls: "rain", bg: "rain" };
 }
 
@@ -140,11 +151,13 @@ function makeCurve(arr) {
   const coords = arr.map(function (t, i) {
     const x = pad + (i * (w - pad * 2)) / (arr.length - 1);
     const y = h - 10 - ((t - lo) / sp) * (h - 22);
-    return [x.toFixed(1), y.toFixed(1)];
+    return x.toFixed(1) + "," + y.toFixed(1);
   });
-  const line = coords.map(function (c) { return c[0] + "," + c[1]; }).join(" ");
-  const dots = coords.map(function (c) { return '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="3" fill="#fff3d6"/>'; }).join("");
-  return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="' + h + '"><polyline fill="none" stroke="#f6c478" stroke-width="2.5" stroke-linecap="round" points="' + line + '"/>' + dots + "</svg>";
+  const dots = coords.map(function (pt) {
+    const xy = pt.split(",");
+    return '<circle cx="' + xy.shift() + '" cy="' + xy.shift() + '" r="3" fill="#fff3d6"/>';
+  }).join("");
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="' + h + '"><polyline fill="none" stroke="#f6c478" stroke-width="2.5" stroke-linecap="round" points="' + coords.join(" ") + '"/>' + dots + "</svg>";
 }
 
 function draw(data, city) {
@@ -156,26 +169,29 @@ function draw(data, city) {
 
   const box = document.getElementById("list");
   box.innerHTML = "";
-  const slots =;
+  const slots = nums("0,3,6,9,12,15,18,21");
   const d = data.daily;
   const h = data.hourly;
 
   d.time.slice(0, 5).forEach(function (ds, di) {
-    const dm = metaOf(d.weather_code[di], 1);
-    const tmax = Math.round(d.temperature_2m_max[di]);
-    const tmin = Math.round(d.temperature_2m_min[di]);
-    const prob = Math.round(d.precipitation_probability_max[di] || 0);
-    const sum = Number(d.precipitation_sum[di] || 0).toFixed(1);
-    const wind = Math.round(d.wind_speed_10m_max[di] || 0);
+    const dm = metaOf(d.weather_code.at(di), 1);
+    const tmax = Math.round(d.temperature_2m_max.at(di));
+    const tmin = Math.round(d.temperature_2m_min.at(di));
+    const prob = Math.round(d.precipitation_probability_max.at(di) || 0);
+    const sum = Number(d.precipitation_sum.at(di) || 0).toFixed(1);
+    const wind = Math.round(d.wind_speed_10m_max.at(di) || 0);
     const base = di * 24;
-    const hTemps = slots.map(function (s) { return Math.round(h.temperature_2m[base + s] || tmin); });
-
+    const hTemps = slots.map(function (s) {
+      const val = h.temperature_2m.at(base + s);
+      return Math.round(val === undefined ? tmin : val);
+    });
     const hHtml = slots.map(function (s, i) {
       const idx = base + s;
-      const hm = metaOf(h.weather_code[idx] || 2, s >= 6 && s <= 18 ? 1 : 0);
-      const tStr = h.time[idx] ? h.time[idx].slice(11, 16) : s + ":00";
-      const pr = Math.round(h.precipitation_probability[idx] || 0);
-      return '<div class="hr"><div>' + tStr + "</div><div>" + hm.icon + "</div><b>" + hTemps[i] + "°</b><span>" + pr + "%</span></div>";
+      const hm = metaOf(h.weather_code.at(idx) || 2, s >= 6 && s <= 18 ? 1 : 0);
+      const raw = h.time.at(idx) || "";
+      const tStr = raw ? raw.slice(11, 16) : s + ":00";
+      const pr = Math.round(h.precipitation_probability.at(idx) || 0);
+      return '<div class="hr"><div>' + tStr + "</div><div>" + hm.icon + "</div><b>" + hTemps.at(i) + "°</b><span>" + pr + "%</span></div>";
     }).join("");
 
     const labelDate = new Date(ds + "T12:00:00").toLocaleDateString("ar", { weekday: "long", month: "long", day: "numeric" });
@@ -208,17 +224,8 @@ function demoData() {
   return {
     current: { weather_code: 71, is_day: 1 },
     daily: {
-      time: ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"],
-      weather_code:,
-      temperature_2m_max:,
-      temperature_2m_min: [-1, -2, 0, 2, 1],
-      precipitation_sum: [2.4, 0, 0, 0.5, 4.2],
-      precipitation_probability_max:,
-      wind_speed_10m_max: [18, 12, 10, 14, 24]
-    },
-    hourly: { time: times, temperature_2m: temps, precipitation_probability: probs, weather_code: codes }
-  };
-}
-
-async function fetchWeather(lat, lon, name) {
-  const note = document.getElementById("note");
+      time: "2026-12-23,2026-12-24,2026-12-25,2026-12-26,2026-12-27".split(","),
+      weather_code: nums("71,0,1,2,61"),
+      temperature_2m_max: nums("6,8,9,10,7"),
+      temperature_2m_min: nums("-1,-2,0,1,2"),
+      precipitation_sum: nums("2.4,0,0,0.5,4.2"),
