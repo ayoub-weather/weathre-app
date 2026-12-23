@@ -10,22 +10,26 @@ body.day{background:linear-gradient(#2563eb,#60a5fa,#1e3a8a)}
 body.night{background:linear-gradient(#0f172a,#1e293b,#090d16)}
 body.rain{background:linear-gradient(#1f2937,#475569,#111827)}
 body.snow{background:linear-gradient(#526d82,#9db2bf,#27374d)}
+body.pal-ocean{background:linear-gradient(#0b4f6c,#145da0,#0c2d48)}
+body.pal-sunset{background:linear-gradient(#7c2d12,#c2410c,#3b0764)}
+body.pal-dark{background:linear-gradient(#090d16,#111827,#030712)}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 main{position:relative;z-index:1;max-width:430px;margin:auto;padding:14px 14px 28px}
-header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:6px}
+header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 header,form{margin-bottom:10px}
-.tools{display:flex;gap:6px}
-button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:14px;padding:8px 11px;backdrop-filter:blur(10px)}
+.tools{display:flex;gap:5px}
+button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:14px;padding:7px 10px;backdrop-filter:blur(10px);font-size:13px}
 button{cursor:pointer}
 input{flex:1;outline:none}
 .hero{text-align:center;padding:12px 10px 16px}
 .hero .big{font-size:52px;font-weight:700;line-height:1.1}
 .hero .desc{font-size:15px;opacity:.92;margin:4px 0 8px}
-.hero .pills{display:flex;justify-content:center;gap:12px;font-size:12px;opacity:.9}
+.hero .pills{display:flex;justify-content:center;gap:12px;font-size:12px;opacity:.9;flex-wrap:wrap}
 .card{background:#121c2966;border:1px solid #ffffff38;border-radius:20px;padding:12px 14px;margin-bottom:10px;backdrop-filter:blur(12px)}
 .hdr{cursor:pointer}
 .det{display:none;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff26;font-size:12px}
 .card.open .det{display:block}
+.met{margin-bottom:6px;opacity:.92}
 .hrs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;margin-top:4px;font-size:10px}
 .hrs div{background:#ffffff14;border-radius:8px;padding:4px 1px}
 .hrs span{color:#93c5fd;display:block}
@@ -34,8 +38,12 @@ input{flex:1;outline:none}
 <canvas id="c"></canvas>
 <main>
   <header>
-    <button id="r" type="button" title="تحديث">↻</button>
-    <b id="city" style="font-size:19px">المدية</b>
+    <div class="tools">
+      <button id="r" type="button" title="تحديث">↻</button>
+      <button id="unit" type="button" title="تبديل الوحدة">°C</button>
+      <button id="pal" type="button" title="تغيير الألوان">🎨</button>
+    </div>
+    <b id="city" style="font-size:18px">المدية</b>
     <div class="tools">
       <button id="gps" type="button" title="موقعي">📍</button>
       <button id="f" type="button" title="بحث">🔍</button>
@@ -50,8 +58,13 @@ input{flex:1;outline:none}
 const g=id=>document.getElementById(id),cv=g("c"),cx=cv.getContext("2d");
 const API_WEATHER=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9");
 const API_GEO=atob("aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ==");
-let mode="clouds",pts=[],loc={lat:36.2642,lon:2.7539,name:"المدية"};
+const pals=["","pal-ocean","pal-sunset","pal-dark"];
+let mode="clouds",pts=[],unit="C",palIdx=0,lastData=null,autoCls="";
+let loc={lat:36.2642,lon:2.7539,name:"المدية"};
+const fmt=v=>Math.round(unit==="C"?v:v*9/5+32)+"°";
+const hmTime=s=>s?s.slice(11,16):"--:--";
 const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
+function applyTheme(){document.body.className=pals.at(palIdx)||autoCls}
 function bg(m){
   mode=m;pts=[];
   const n=m==="rain"?95:m==="snow"?75:m==="stars"?65:9;
@@ -82,25 +95,25 @@ function svg(a){
   return'<svg viewBox="0 0 360 50" width="100%" height="46"><polyline fill="none" stroke="#f6c478" stroke-width="2.5" stroke-linecap="round" points="'+p+'"/></svg>';
 }
 function show(j,name){
-  g("city").textContent=name;
+  lastData=j;g("city").textContent=name;
   const cu=j.current,cur=info(cu.weather_code,cu.is_day);
-  document.body.className=cur.c;bg(cur.b);
-  g("hero").innerHTML='<div class="big">'+Math.round(cu.temperature_2m)+'° '+cur.i+'</div><div class="desc">'+cur.t+'</div><div class="pills"><span>الإحساس: '+Math.round(cu.apparent_temperature)+'°</span><span>الرطوبة: '+Math.round(cu.relative_humidity_2m)+'%</span><span>الرياح: '+Math.round(cu.wind_speed_10m)+' كم/س</span></div>';
+  autoCls=cur.c;applyTheme();bg(cur.b);
   const d=j.daily,h=j.hourly,sl="0,3,6,9,12,15,18,21".split(",").map(Number);
+  g("hero").innerHTML='<div class="big">'+fmt(cu.temperature_2m)+' '+cur.i+'</div><div class="desc">'+cur.t+'</div><div class="pills"><span>الإحساس: '+fmt(cu.apparent_temperature)+'</span><span>الرطوبة: '+Math.round(cu.relative_humidity_2m)+'%</span><span>الرياح: '+Math.round(cu.wind_speed_10m)+' كم/س</span></div><div class="pills" style="margin-top:6px"><span>🌅 الشروق: '+hmTime(d.sunrise?.at(0))+'</span><span>🌇 الغروب: '+hmTime(d.sunset?.at(0))+'</span></div>';
   g("out").innerHTML="";
   d.time.forEach((t,i)=>{
-    const m=info(d.weather_code.at(i)),b=i*24,ht=sl.map(s=>Math.round(h.temperature_2m.at(b+s)??0));
+    const m=info(d.weather_code.at(i)),b=i*24,rawT=sl.map(s=>h.temperature_2m.at(b+s)??0);
     const dt=i===0?"اليوم":new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",month:"short",day:"numeric"});
     const el=document.createElement("article");
     el.className="card"+(i?"":" open");
-    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+Math.round(d.temperature_2m_max.at(i))+'° / '+Math.round(d.temperature_2m_min.at(i))+'° • 💧 '+Math.round(d.precipitation_probability_max.at(i)||0)+'%</div></div><div>'+m.t+' '+m.i+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max.at(i)||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum.at(i)||0).toFixed(1)+' مم</span></div>'+svg(ht)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code.at(b+s)??2,s>5&&s<19).i+'<br><b>'+ht.at(k)+'°</b><span>'+Math.round(h.precipitation_probability.at(b+s)||0)+'%</span></div>').join("")+'</div></div>';
+    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+fmt(d.temperature_2m_max.at(i))+' / '+fmt(d.temperature_2m_min.at(i))+' • 💧 '+Math.round(d.precipitation_probability_max.at(i)||0)+'%</div></div><div>'+m.t+' '+m.i+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max.at(i)||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum.at(i)||0).toFixed(1)+' مم</span></div><div class="met"><span>🌅 '+hmTime(d.sunrise?.at(i))+'</span><span>🌇 '+hmTime(d.sunset?.at(i))+'</span></div>'+svg(rawT)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code.at(b+s)??2,s>5&&s<19).i+'<br><b>'+fmt(rawT.at(k))+'</b><span>'+Math.round(h.precipitation_probability.at(b+s)||0)+'%</span></div>').join("")+'</div></div>';
     el.firstChild.onclick=()=>el.classList.toggle("open");
     g("out").appendChild(el);
   });
 }
 async function load(lat,lon,name){
   g("note").textContent="جارٍ التحديث...";
-  const u=API_WEATHER+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7";
+  const u=API_WEATHER+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=7";
   try{
     const res=await fetch(u);
     if(!res.ok)throw new Error("HTTP "+res.status);
@@ -109,6 +122,8 @@ async function load(lat,lon,name){
     g("note").textContent="بيانات حية من Open-Meteo • اضغط على أي يوم للتفاصيل";
   }catch(e){g("note").textContent="خطأ: "+e.message}
 }
+g("unit").onclick=()=>{unit=unit==="C"?"F":"C";g("unit").textContent="°"+unit;if(lastData)show(lastData,loc.name)};
+g("pal").onclick=()=>{palIdx=(palIdx+1)%pals.length;applyTheme()};
 g("r").onclick=()=>load(loc.lat,loc.lon,loc.name);
 g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
 g("gps").onclick=()=>{
