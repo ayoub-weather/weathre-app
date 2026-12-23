@@ -36,7 +36,6 @@ input{flex:1;outline:none}
 <canvas id="c"></canvas>
 <main>
   <header>
-    <button id="r" class="emo" type="button" title="تحديث">🔄</button>
     <b id="city" style="font-size:18px">المدية</b>
     <div class="tools">
       <button id="gps" class="emo" type="button" title="موقعي">📍</button>
@@ -46,7 +45,7 @@ input{flex:1;outline:none}
   <form id="sf" hidden><input id="q" placeholder="اسم المدينة (مثال: الجزائر أو Artvin)"><button type="submit">بحث</button></form>
   <section id="hero" class="hero"></section>
   <section id="out"></section>
-  <p id="note">جارٍ التحميل...</p>
+  <p id="note"></p>
 </main>
 <script>
 const g=id=>document.getElementById(id),cv=g("c"),cx=cv.getContext("2d");
@@ -120,7 +119,6 @@ function show(j,name){
   });
 }
 async function load(lat,lon,name){
-  g("note").textContent="جارٍ التحديث...";
   const u=API_WEATHER+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=7";
   try{
     const res=await fetch(u);
@@ -130,11 +128,9 @@ async function load(lat,lon,name){
     g("note").textContent="بيانات حية من Open-Meteo • اضغط على أي يوم للتفاصيل";
   }catch(e){g("note").textContent="خطأ: "+e.message}
 }
-g("r").onclick=()=>load(loc.lat,loc.lon,loc.name);
 g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
 g("gps").onclick=()=>{
   if(!navigator.geolocation){g("note").textContent="الموقع الجغرافي غير مدعوم";return}
-  g("note").textContent="جارٍ تحديد موقعك...";
   navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude.toFixed(4),p.coords.longitude.toFixed(4),"موقعي الحالي"),()=>g("note").textContent="تعذّر الوصول للموقع — فعّل GPS");
 };
 g("sf").onsubmit=async e=>{
