@@ -276,3 +276,176 @@
         return addr.country ? city + "، " + addr.country : city;
       } catch (e) {
         return lat.toFixed(2) + ", " + lon.toFixed(2);
+}
+}
+async function searchPlaces(query) {
+var resultsBox = document.getElementById("searchResultsBox");
+var statusEl = document.getElementById("condStatus");
+var clean = query.trim();
+if (!clean) return;
+statusEl.textContent = "جاري البحث عن الولاية أو المدينة...";
+resultsBox.style.display = "none";
+resultsBox.innerHTML = "";
+try {
+var params = new URLSearchParams({
+name: clean,
+count: "8",
+language: "ar",
+format: "json"
+});
+var res = await fetch("open-meteo.com?" + params.toString());
+var data = await res.json();
+var items = Array.isArray(data.results) ? data.results : [];
+if (items.length === 0) {
+statusEl.textContent = "لم يتم العثور على نتائج؛ جرّب كتابة الاسم بالعربية أو الفرنسية أو الإنجليزية.";
+return;
+}
+statusEl.textContent = "تم تحميل أول نتيجة تلقائياً — يمكنك اختيار مدينة أخرى من القائمة:";
+resultsBox.style.display = "block";
+items.forEach(function (place) {
+var label = [place.name, place.admin1, place.country].filter(Boolean).join("، ");
+var row = document.createElement("button");
+row.type = "button";
+row.textContent = label;
+row.style.cssText = "display:block; width:100%; padding:9px 12px; text-align:right; background:#fff; color:#0f172a; border:none; border-bottom:1px solid #f1f5f9; cursor:pointer; font-size:14px;";
+row.addEventListener("click", function () {
+userLat = place.latitude;
+userLon = place.longitude;
+userCity = label;
+resultsBox.style.display = "none";
+statusEl.textContent = "";
+loadConditions(userLat, userLon, daysCount, userCity);
+});
+resultsBox.appendChild(row);
+});
+var first = items[0];
+userLat = first.latitude;
+userLon = first.longitude;
+userCity = [first.name, first.admin1, first.country].filter(Boolean).join("، ");
+loadConditions(userLat, userLon, daysCount, userCity);
+} catch (e) {
+statusEl.textContent = "تعذّر الاتصال بخدمة البحث حالياً.";
+}
+}
+async function loadConditions(lat, lon, days, cityName) {
+var titleEl = document.getElementById("condTitle");
+var nowEl = document.getElementById("nowSummary");
+var tomorrowEl = document.getElementById("tomorrowSummary");
+var listEl = document.getElementById("condList");
+titleEl.textContent = "أحوال الطقس لـ " + days + " أيام — " + cityName;
+try {
+var params = new URLSearchParams({
+latitude: String(lat),
+longitude: String(lon),
+current: "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m",
+daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max",
+forecast_days: String(days),
+timezone: "auto"
+});
+var res = await fetch("open-meteo.com?" + params.toString());
+var data = await res.json();
+var d = data.daily;
+var cur = data.current || {};
+var nowCode = cur.weather_code !== undefined ? cur.weather_code : (d.weather_code[0] || 0);
+var nowLabel = weatherStates[nowCode] || "متقلب";
+var nowTemp = cur.temperature_2m !== undefined ? Math.round(cur.temperature_2m) + "°" : "--";
+var nowWind = cur.wind_speed_10m !== undefined ? Math.round(cur.wind_speed_10m) + " كم/س" : "--";
+var nowHum = cur.relative_humidity_2m !== undefined ? Math.round(cur.relative_humidity_2m) + "%" : "--";
+nowEl.textContent = "الجو الآن: " + nowLabel + " | الحرارة: " + nowTemp + " | الرطوبة: " + nowHum + " | الرياح: " + nowWind;
+setupWeatherScene(nowCode);
+if (d.time && d.time.length > 1) {
+var tLabel = new Date(d.time[1] + "T12:00:00").toLocaleDateString("ar-DZ", {
+weekday: "long",
+day: "numeric",
+month: "short"
+});
+var tState = weatherStates[d.weather_code[1]] || "متقلب";
+var tMax = Math.round(d.temperature_2m_max[1]);
+var tMin = Math.round(d.temperature_2m_min[1]);
+var tProb = d.precipitation_probability_max[1] ?? 0;
+var tRain = d.precipitation_sum[1] ?? 0;
+var tWind = Math.round(d.wind_speed_10m_max[1] || 0);
+tomorrowEl.textContent =
+"طقس الغد (" + tLabel + "): " +
+tState + " | العظمى " + tMax + "° / الصغرى " + tMin + "° | المطر: " +
+tProb + "% (" + tRain + " مم) | الرياح: " + tWind + " كم/س";
+} else {
+tomorrowEl.textContent = "";
+}
+listEl.innerHTML = d.time.map(function (dateStr, i) {
+var dayName = new Date(dateStr + "T12:00:00").toLocaleDateString("ar-DZ", {
+weekday: "long",
+day: "numeric",
+month: "short"
+});
+var prefix = i === 0 ? "اليوم — " : (i === 1 ? "غداً — " : "");
+var condition = weatherStates[d.weather_code[i]] || "متقلب";
+var maxT = Math.round(d.temperature_2m_max[i]);
+var minT = Math.round(d.temperature_2m_min[i]);
+var rainMm = d.precipitation_sum[i] ?? 0;
+var rainProb = d.precipitation_probability_max[i] ?? 0;
+var windMax = Math.round(d.wind_speed_10m_max[i] || 0);
+return (
+'' +
+'' +
+'' + prefix + dayName + '' +
+'' + maxT + '° / ' + minT + '°' +
+'' +
+'' +
+'الحالة: ' + condition + '' +
+'المطر: ' + rainProb + '% (' + rainMm + ' مم)' +
+'الرياح: ' + windMax + ' كم/س' +
+'' +
+''
+);
+}).join("");
+} catch (e) {
+nowEl.textContent = "تعذّر جلب حالة الجو الحالية.";
+tomorrowEl.textContent = "تعذّر جلب أحوال طقس الغد.";
+listEl.textContent = "تعذّر تحميل أحوال الطقس حالياً.";
+}
+}
+function switchDays(days) {
+daysCount = days;
+var b7 = document.getElementById("condBtn7");
+var b10 = document.getElementById("condBtn10");
+b7.style.background = days === 7 ? "#0284c7" : "#cbd5e1";
+b7.style.color = days === 7 ? "#fff" : "#0f172a";
+b10.style.background = days === 10 ? "#0284c7" : "#cbd5e1";
+b10.style.color = days === 10 ? "#fff" : "#0f172a";
+loadConditions(userLat, userLon, daysCount, userCity);
+}
+function refreshByGPS() {
+var statusEl = document.getElementById("condStatus");
+loadConditions(userLat, userLon, daysCount, userCity);
+if (!("geolocation" in navigator)) {
+statusEl.textContent = "هذا الجهاز لا يدعم تحديد الموقع عبر GPS.";
+return;
+}
+statusEl.textContent = "جاري تحديث إحداثيات GPS بدقة...";
+navigator.geolocation.getCurrentPosition(
+async function (pos) {
+userLat = pos.coords.latitude;
+userLon = pos.coords.longitude;
+userCity = await getCityFromCoords(userLat, userLon);
+statusEl.textContent = "تم تحديث موقعك عبر GPS.";
+loadConditions(userLat, userLon, daysCount, userCity);
+},
+function () {
+statusEl.textContent = "تعذّر قراءة GPS؛ تم عرض طقس المدية مؤقتاً. فعّل الموقع واسمح للمتصفح.";
+},
+{ enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+);
+}
+document.getElementById("condBtn7").addEventListener("click", function () { switchDays(7); });
+document.getElementById("condBtn10").addEventListener("click", function () { switchDays(10); });
+document.getElementById("gpsRefreshBtn").addEventListener("click", refreshByGPS);
+document.getElementById("citySearchBtn").addEventListener("click", function () {
+searchPlaces(document.getElementById("citySearchInput").value);
+});
+document.getElementById("citySearchInput").addEventListener("keydown", function (e) {
+if (e.key === "Enter") {
+searchPlaces(e.target.value);
+}
+});
+refreshByGPS();
