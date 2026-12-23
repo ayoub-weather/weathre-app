@@ -59,8 +59,16 @@ const g=id=>document.getElementById(id),cv=g("c"),cx=cv.getContext("2d");
 const API_WEATHER=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9");
 const API_GEO=atob("aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ==");
 const pals=["","pal-ocean","pal-sunset","pal-dark"];
-let mode="clouds",pts=[],unit="C",palIdx=0,lastData=null,autoCls="";
-let loc={lat:36.2642,lon:2.7539,name:"المدية"};
+const STORE_KEY="weather_prefs_v1";
+const readPrefs=()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY)||"{}")}catch{return{}}};
+const savePrefs=()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify({unit,palIdx,loc}))}catch{}};
+const saved=readPrefs();
+let mode="clouds",pts=[],lastData=null,autoCls="";
+let unit=saved.unit==="F"?"F":"C";
+let palIdx=Number.isInteger(saved.palIdx)&&saved.palIdx>=0&&saved.palIdx<pals.length?saved.palIdx:0;
+let loc=saved.loc&&saved.loc.name&&saved.loc.lat!=null&&saved.loc.lon!=null?saved.loc:{lat:36.2642,lon:2.7539,name:"المدية"};
+g("unit").textContent="°"+unit;
+g("city").textContent=loc.name;
 const fmt=v=>Math.round(unit==="C"?v:v*9/5+32)+"°";
 const hmTime=s=>s?s.slice(11,16):"--:--";
 const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
@@ -118,12 +126,12 @@ async function load(lat,lon,name){
     const res=await fetch(u);
     if(!res.ok)throw new Error("HTTP "+res.status);
     const j=await res.json();
-    loc={lat,lon,name};show(j,name);
+    loc={lat,lon,name};savePrefs();show(j,name);
     g("note").textContent="بيانات حية من Open-Meteo • اضغط على أي يوم للتفاصيل";
   }catch(e){g("note").textContent="خطأ: "+e.message}
 }
-g("unit").onclick=()=>{unit=unit==="C"?"F":"C";g("unit").textContent="°"+unit;if(lastData)show(lastData,loc.name)};
-g("pal").onclick=()=>{palIdx=(palIdx+1)%pals.length;applyTheme()};
+g("unit").onclick=()=>{unit=unit==="C"?"F":"C";g("unit").textContent="°"+unit;savePrefs();if(lastData)show(lastData,loc.name)};
+g("pal").onclick=()=>{palIdx=(palIdx+1)%pals.length;savePrefs();applyTheme()};
 g("r").onclick=()=>load(loc.lat,loc.lon,loc.name);
 g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
 g("gps").onclick=()=>{
@@ -140,6 +148,6 @@ g("sf").onsubmit=async e=>{
     if(x){g("sf").hidden=true;load(x.latitude,x.longitude,x.name)}
   }catch(err){g("note").textContent="خطأ البحث: "+err.message}
 };
-bg("clouds");load(loc.lat,loc.lon,loc.name);
+applyTheme();bg("clouds");load(loc.lat,loc.lon,loc.name);
 </script>
 </html>
