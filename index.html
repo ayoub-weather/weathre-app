@@ -10,9 +10,6 @@ body.day{background:linear-gradient(#2563eb,#60a5fa,#1e3a8a)}
 body.night{background:linear-gradient(#0f172a,#1e293b,#090d16)}
 body.rain{background:linear-gradient(#1f2937,#475569,#111827)}
 body.snow{background:linear-gradient(#526d82,#9db2bf,#27374d)}
-body.pal-ocean{background:linear-gradient(#0b4f6c,#145da0,#0c2d48)}
-body.pal-sunset{background:linear-gradient(#7c2d12,#c2410c,#3b0764)}
-body.pal-dark{background:linear-gradient(#090d16,#111827,#030712)}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 main{position:relative;z-index:1;max-width:430px;margin:auto;padding:14px 14px 28px}
 header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
@@ -41,7 +38,6 @@ input{flex:1;outline:none}
     <div class="tools">
       <button id="r" type="button" title="تحديث">↻</button>
       <button id="unit" type="button" title="تبديل الوحدة">°C</button>
-      <button id="pal" type="button" title="تغيير الألوان">🎨</button>
     </div>
     <b id="city" style="font-size:18px">المدية</b>
     <div class="tools">
@@ -58,21 +54,26 @@ input{flex:1;outline:none}
 const g=id=>document.getElementById(id),cv=g("c"),cx=cv.getContext("2d");
 const API_WEATHER=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9");
 const API_GEO=atob("aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ==");
-const pals=["","pal-ocean","pal-sunset","pal-dark"];
-const STORE_KEY="weather_prefs_v1";
+const STORE_KEY="weather_prefs_v3";
 const readPrefs=()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY)||"{}")}catch{return{}}};
-const savePrefs=()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify({unit,palIdx,loc}))}catch{}};
+const savePrefs=()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify({unit,loc}))}catch{}};
 const saved=readPrefs();
-let mode="clouds",pts=[],lastData=null,autoCls="";
+let mode="clouds",pts=[],lastData=null;
 let unit=saved.unit==="F"?"F":"C";
-let palIdx=Number.isInteger(saved.palIdx)&&saved.palIdx>=0&&saved.palIdx<pals.length?saved.palIdx:0;
 let loc=saved.loc&&saved.loc.name&&saved.loc.lat!=null&&saved.loc.lon!=null?saved.loc:{lat:36.2642,lon:2.7539,name:"المدية"};
 g("unit").textContent="°"+unit;
 g("city").textContent=loc.name;
 const fmt=v=>Math.round(unit==="C"?v:v*9/5+32)+"°";
 const hmTime=s=>s?s.slice(11,16):"--:--";
+const uvLabel=v=>{
+  const n=Number(v??0),r=n.toFixed(1);
+  if(n<3)return r+" (منخفض)";
+  if(n<6)return r+" (متوسط)";
+  if(n<8)return r+" (مرتفع)";
+  if(n<11)return r+" (مرتفع جداً)";
+  return r+" (شديد)";
+};
 const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
-function applyTheme(){document.body.className=pals.at(palIdx)||autoCls}
 function bg(m){
   mode=m;pts=[];
   const n=m==="rain"?95:m==="snow"?75:m==="stars"?65:9;
@@ -105,23 +106,23 @@ function svg(a){
 function show(j,name){
   lastData=j;g("city").textContent=name;
   const cu=j.current,cur=info(cu.weather_code,cu.is_day);
-  autoCls=cur.c;applyTheme();bg(cur.b);
+  document.body.className=cur.c;bg(cur.b);
   const d=j.daily,h=j.hourly,sl="0,3,6,9,12,15,18,21".split(",").map(Number);
-  g("hero").innerHTML='<div class="big">'+fmt(cu.temperature_2m)+' '+cur.i+'</div><div class="desc">'+cur.t+'</div><div class="pills"><span>الإحساس: '+fmt(cu.apparent_temperature)+'</span><span>الرطوبة: '+Math.round(cu.relative_humidity_2m)+'%</span><span>الرياح: '+Math.round(cu.wind_speed_10m)+' كم/س</span></div><div class="pills" style="margin-top:6px"><span>🌅 الشروق: '+hmTime(d.sunrise?.at(0))+'</span><span>🌇 الغروب: '+hmTime(d.sunset?.at(0))+'</span></div>';
+  g("hero").innerHTML='<div class="big">'+fmt(cu.temperature_2m)+' '+cur.i+'</div><div class="desc">'+cur.t+'</div><div class="pills"><span>الإحساس: '+fmt(cu.apparent_temperature)+'</span><span>الرطوبة: '+Math.round(cu.relative_humidity_2m)+'%</span><span>الرياح: '+Math.round(cu.wind_speed_10m)+' كم/س</span></div><div class="pills" style="margin-top:6px"><span>🌅 الشروق: '+hmTime(d.sunrise?.at(0))+'</span><span>🌇 الغروب: '+hmTime(d.sunset?.at(0))+'</span><span>🕶️ UV: '+uvLabel(d.uv_index_max?.at(0))+'</span></div>';
   g("out").innerHTML="";
   d.time.forEach((t,i)=>{
     const m=info(d.weather_code.at(i)),b=i*24,rawT=sl.map(s=>h.temperature_2m.at(b+s)??0);
     const dt=i===0?"اليوم":new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",month:"short",day:"numeric"});
     const el=document.createElement("article");
     el.className="card"+(i?"":" open");
-    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+fmt(d.temperature_2m_max.at(i))+' / '+fmt(d.temperature_2m_min.at(i))+' • 💧 '+Math.round(d.precipitation_probability_max.at(i)||0)+'%</div></div><div>'+m.t+' '+m.i+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max.at(i)||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum.at(i)||0).toFixed(1)+' مم</span></div><div class="met"><span>🌅 '+hmTime(d.sunrise?.at(i))+'</span><span>🌇 '+hmTime(d.sunset?.at(i))+'</span></div>'+svg(rawT)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code.at(b+s)??2,s>5&&s<19).i+'<br><b>'+fmt(rawT.at(k))+'</b><span>'+Math.round(h.precipitation_probability.at(b+s)||0)+'%</span></div>').join("")+'</div></div>';
+    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+fmt(d.temperature_2m_max.at(i))+' / '+fmt(d.temperature_2m_min.at(i))+' • 💧 '+Math.round(d.precipitation_probability_max.at(i)||0)+'%</div></div><div>'+m.t+' '+m.i+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max.at(i)||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum.at(i)||0).toFixed(1)+' مم</span><span>🕶️ UV: '+uvLabel(d.uv_index_max?.at(i))+'</span></div><div class="met"><span>🌅 '+hmTime(d.sunrise?.at(i))+'</span><span>🌇 '+hmTime(d.sunset?.at(i))+'</span></div>'+svg(rawT)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code.at(b+s)??2,s>5&&s<19).i+'<br><b>'+fmt(rawT.at(k))+'</b><span>'+Math.round(h.precipitation_probability.at(b+s)||0)+'%</span></div>').join("")+'</div></div>';
     el.firstChild.onclick=()=>el.classList.toggle("open");
     g("out").appendChild(el);
   });
 }
 async function load(lat,lon,name){
   g("note").textContent="جارٍ التحديث...";
-  const u=API_WEATHER+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=7";
+  const u=API_WEATHER+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=7";
   try{
     const res=await fetch(u);
     if(!res.ok)throw new Error("HTTP "+res.status);
@@ -131,7 +132,6 @@ async function load(lat,lon,name){
   }catch(e){g("note").textContent="خطأ: "+e.message}
 }
 g("unit").onclick=()=>{unit=unit==="C"?"F":"C";g("unit").textContent="°"+unit;savePrefs();if(lastData)show(lastData,loc.name)};
-g("pal").onclick=()=>{palIdx=(palIdx+1)%pals.length;savePrefs();applyTheme()};
 g("r").onclick=()=>load(loc.lat,loc.lon,loc.name);
 g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
 g("gps").onclick=()=>{
@@ -148,6 +148,6 @@ g("sf").onsubmit=async e=>{
     if(x){g("sf").hidden=true;load(x.latitude,x.longitude,x.name)}
   }catch(err){g("note").textContent="خطأ البحث: "+err.message}
 };
-applyTheme();bg("clouds");load(loc.lat,loc.lon,loc.name);
+bg("clouds");load(loc.lat,loc.lon,loc.name);
 </script>
 </html>
