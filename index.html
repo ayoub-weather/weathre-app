@@ -33,6 +33,8 @@ input{flex:1}
 </main>
 <script>
 const g=id=>document.getElementById(id),cv=g("c"),cx=cv.getContext("2d");
+const API_WEATHER=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9");
+const API_GEO=atob("aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ==");
 let mode="clouds",pts=[],loc={lat:36.2642,lon:2.7539,name:"المدية"};
 const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
 function bg(m){
@@ -54,10 +56,10 @@ function bg(m){
   requestAnimationFrame(loop);
 })();
 function info(w,d=1){
-  if(w===0)return[d?"مشمس":"صافٍ",d?"☀️":"🌙",d?"day":"night",d?"sun":"stars"];
-  if("1,2,3,45,48".split(",").includes(""+w))return["غائم","⛅","","clouds"];
-  if("71,73,75,77,85,86".split(",").includes(""+w))return["ثلوج","🌨️","snow","snow"];
-  return["أمطار","🌧️","rain","rain"];
+  if(w===0)return{t:d?"مشمس":"صافٍ",i:d?"☀️":"🌙",c:d?"day":"night",b:d?"sun":"stars"};
+  if("1,2,3,45,48".split(",").includes(""+w))return{t:"غائم",i:"⛅",c:"",b:"clouds"};
+  if("71,73,75,77,85,86".split(",").includes(""+w))return{t:"ثلوج",i:"🌨️",c:"snow",b:"snow"};
+  return{t:"أمطار",i:"🌧️",c:"rain",b:"rain"};
 }
 function svg(a){
   const lo=Math.min(...a),sp=Math.max(1,Math.max(...a)-lo);
@@ -67,40 +69,40 @@ function svg(a){
 function show(j,name){
   g("city").textContent=name;
   const cur=info(j.current.weather_code,j.current.is_day);
-  document.body.className=cur[2];bg(cur[3]);
-  const d=j.daily,h=j.hourly,sl=[0,3,6,9,12,15,18,21];
+  document.body.className=cur.c;bg(cur.b);
+  const d=j.daily,h=j.hourly,sl="0,3,6,9,12,15,18,21".split(",").map(Number);
   g("out").innerHTML="";
   d.time.forEach((t,i)=>{
-    const m=info(d.weather_code[i]),b=i*24,ht=sl.map(s=>Math.round(h.temperature_2m[b+s]??0));
+    const m=info(d.weather_code.at(i)),b=i*24,ht=sl.map(s=>Math.round(h.temperature_2m.at(b+s)??0));
     const dt=new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",month:"short",day:"numeric"});
     const el=document.createElement("article");
     el.className="card"+(i?"":" open");
-    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+Math.round(d.temperature_2m_max[i])+'° / '+Math.round(d.temperature_2m_min[i])+'° • 💧 '+Math.round(d.precipitation_probability_max[i]||0)+'%</div></div><div>'+m[0]+' '+m[1]+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max[i]||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum[i]||0).toFixed(1)+' مم</span></div>'+svg(ht)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code[b+s]??2,s>5&&s<19)[1]+'<br><b>'+ht[k]+'°</b></div>').join("")+'</div></div>';
+    el.innerHTML='<div class="hdr"><div><b>'+dt+'</b><div>'+Math.round(d.temperature_2m_max.at(i))+'° / '+Math.round(d.temperature_2m_min.at(i))+'° • 💧 '+Math.round(d.precipitation_probability_max.at(i)||0)+'%</div></div><div>'+m.t+' '+m.i+'</div></div><div class="det"><div class="met"><span>الرياح: '+Math.round(d.wind_speed_10m_max.at(i)||0)+' كم/س</span><span>الهطول: '+Number(d.precipitation_sum.at(i)||0).toFixed(1)+' مم</span></div>'+svg(ht)+'<div class="hrs">'+sl.map((s,k)=>'<div>'+s+':00<br>'+info(h.weather_code.at(b+s)??2,s>5&&s<19).i+'<br><b>'+ht.at(k)+'°</b></div>').join("")+'</div></div>';
     el.firstChild.onclick=()=>el.classList.toggle("open");
     g("out").appendChild(el);
   });
 }
 async function load(lat,lon,name){
   g("note").textContent="جارٍ التحديث...";
-  const u="https://open-meteo.com"+lat+"&longitude="+lon+"&current=weather_code,is_day&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=5";
+  const u=API_WEATHER+lat+"&longitude="+lon+"&current=weather_code,is_day&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=5";
   try{
     const res=await fetch(u);
-    if(!res.ok)throw 0;
+    if(!res.ok)throw new Error("HTTP "+res.status);
     const j=await res.json();
     loc={lat,lon,name};show(j,name);
     g("note").textContent="بيانات حية من Open-Meteo";
-  }catch{g("note").textContent="تعذّر الاتصال — فعّل الإنترنت وأعد المحاولة"}
+  }catch(e){g("note").textContent="خطأ: "+e.message}
 }
 g("r").onclick=()=>load(loc.lat,loc.lon,loc.name);
 g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
 g("sf").onsubmit=async e=>{
   e.preventDefault();
   const s=g("q").value.trim();if(!s)return;
-  const u="https://open-meteo.com"+encodeURIComponent(s)+"&count=1&language=ar";
   try{
-    const x=(await (await fetch(u)).json()).results?.[0];
+    const res=await fetch(API_GEO+encodeURIComponent(s)+"&count=1&language=ar");
+    const x=(await res.json()).results?.at(0);
     if(x){g("sf").hidden=true;load(x.latitude,x.longitude,x.name)}
-  }catch{g("note").textContent="تعذّر البحث عن المدينة"}
+  }catch(err){g("note").textContent="خطأ البحث: "+err.message}
 };
 bg("clouds");load(loc.lat,loc.lon,loc.name);
 </script>
