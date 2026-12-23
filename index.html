@@ -19,7 +19,6 @@
     body.theme-cloudy { background: linear-gradient(180deg, #4a5c6e 0%, #8799a8 55%, #344352 100%); }
     body.theme-rain { background: linear-gradient(180deg, #243447 0%, #486078 60%, #1b2735 100%); }
     body.theme-snow { background: linear-gradient(180deg, #5d7691 0%, #a5b8ca 58%, #3c4d5e 100%); }
-
     #weatherCanvas {
       position: fixed;
       inset: 0;
@@ -28,7 +27,6 @@
       z-index: 0;
       pointer-events: none;
     }
-
     .app {
       position: relative;
       z-index: 1;
@@ -36,7 +34,6 @@
       margin: 0 auto;
       padding: 18px 14px 36px;
     }
-
     .topbar {
       display: flex;
       align-items: center;
@@ -60,7 +57,6 @@
       font-weight: 700;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
     }
-
     .search-box {
       display: none;
       gap: 6px;
@@ -86,7 +82,6 @@
       font-weight: 600;
       cursor: pointer;
     }
-
     .day-card {
       background: rgba(24, 34, 48, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.24);
@@ -104,11 +99,7 @@
       cursor: pointer;
       gap: 8px;
     }
-    .day-date {
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
+    .day-date { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
     .day-sub {
       font-size: 13px;
       color: rgba(255, 255, 255, 0.88);
@@ -116,20 +107,10 @@
       align-items: center;
       gap: 10px;
     }
-    .day-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      text-align: left;
-    }
+    .day-right { display: flex; align-items: center; gap: 8px; text-align: left; }
     .day-icon { font-size: 28px; }
-    .chevron {
-      font-size: 12px;
-      opacity: 0.8;
-      transition: transform 0.25s ease;
-    }
+    .chevron { font-size: 12px; opacity: 0.8; transition: transform 0.25s ease; }
     .day-card.open .chevron { transform: rotate(180deg); }
-
     .day-details {
       display: none;
       margin-top: 14px;
@@ -137,7 +118,6 @@
       border-top: 1px solid rgba(255, 255, 255, 0.16);
     }
     .day-card.open .day-details { display: block; }
-
     .metrics-row {
       display: flex;
       justify-content: space-between;
@@ -145,12 +125,7 @@
       color: rgba(255, 255, 255, 0.9);
       margin-bottom: 10px;
     }
-
-    .chart-wrap {
-      width: 100%;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
+    .chart-wrap { width: 100%; overflow-x: auto; padding-bottom: 4px; }
     .hourly-strip {
       display: grid;
       grid-template-columns: repeat(8, minmax(46px, 1fr));
@@ -167,40 +142,29 @@
     .hour-item .h-icon { font-size: 16px; margin: 2px 0; }
     .hour-item .h-temp { font-weight: 700; font-size: 12px; }
     .hour-item .h-rain { color: #93c5fd; font-size: 10px; }
-
-    .status-note {
-      text-align: center;
-      font-size: 12px;
-      opacity: 0.85;
-      margin-top: 8px;
-    }
+    .status-note { text-align: center; font-size: 12px; opacity: 0.85; margin-top: 8px; }
   </style>
 </head>
 <body class="theme-cloudy">
   <canvas id="weatherCanvas"></canvas>
-
   <main class="app">
     <header class="topbar">
       <button class="icon-btn" id="refreshBtn" title="تحديث">↻</button>
       <div class="city-title" id="cityTitle">المدية</div>
       <button class="icon-btn" id="searchToggle" title="تغيير المدينة">🔍</button>
     </header>
-
     <form class="search-box" id="searchForm">
       <input type="text" id="cityInput" placeholder="اكتب اسم المدينة (مثال: Artvin أو الجزائر)" />
       <button type="submit">بحث</button>
     </form>
-
     <section id="daysContainer"></section>
     <p class="status-note" id="statusNote">جارٍ تحميل بيانات الطقس...</p>
   </main>
-
   <script>
     const canvas = document.getElementById("weatherCanvas");
     const ctx = canvas.getContext("2d");
     let animMode = "clouds";
     let particles = [];
-    let rafId = null;
 
     function resizeCanvas() {
       canvas.width = window.innerWidth;
@@ -227,58 +191,57 @@
 
     function animateBg() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-
       if (animMode === "sun") {
-        const g = ctx.createRadialGradient(
-          canvas.width * 0.8, canvas.height * 0.16, 12,
-          canvas.width * 0.8, canvas.height * 0.16, 220
-        );
+        const g = ctx.createRadialGradient(canvas.width * 0.8, canvas.height * 0.16, 12, canvas.width * 0.8, canvas.height * 0.16, 220);
         g.addColorStop(0, "rgba(255, 240, 175, 0.65)");
         g.addColorStop(1, "rgba(255, 240, 175, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
-
       for (const p of particles) {
         if (animMode === "rain") {
-          ctx.strokeStyle = `rgba(186, 230, 253, ${p.a})`;
+          ctx.strokeStyle = "rgba(186, 230, 253, " + p.a + ")";
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x + p.vx * 2, p.y + p.vy * 2.2);
           ctx.stroke();
         } else if (animMode === "snow") {
-          ctx.fillStyle = `rgba(255, 255, 255, ${p.a})`;
+          ctx.fillStyle = "rgba(255, 255, 255, " + p.a + ")";
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           ctx.fill();
         } else if (animMode === "stars") {
           const twinkle = p.a * (0.65 + 0.35 * Math.sin(Date.now() * 0.002 + p.x));
-          ctx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
+          ctx.fillStyle = "rgba(255, 255, 255, " + twinkle + ")";
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = `rgba(255, 255, 255, ${p.a})`;
+          ctx.fillStyle = "rgba(255, 255, 255, " + p.a + ")";
           ctx.beginPath();
           ctx.ellipse(p.x, p.y * 0.55, p.r * 1.6, p.r * 0.65, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-
         p.x += p.vx;
         p.y += p.vy;
         if (p.y > canvas.height + 20) { p.y = -15; p.x = Math.random() * canvas.width; }
         if (p.x > canvas.width + 140) p.x = -140;
         if (p.x < -140) p.x = canvas.width + 140;
       }
-
-      rafId = requestAnimationFrame(animateBg);
+      requestAnimationFrame(animateBg);
     }
 
     function weatherMeta(code, isDay = 1) {
-      if (code === 0) return { label: isDay ? "صافٍ ومشمس" : "ليلة صافية", icon: isDay ? "☀️" : "🌙", theme: isDay ? "theme-clear-day" : "theme-clear-night", mode: isDay ? "sun" : "stars" };
-      if ([1, 2, 3, 45, 48].includes(code)) return { label: code <= 2 ? "غائم جزئياً" : "غائم", icon: "⛅", theme: "theme-cloudy", mode: "clouds" };
-      if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: "ثلوج متوقعة", icon: "🌨️", theme: "theme-snow", mode: "snow" };
+      if (code === 0) {
+        return { label: isDay ? "صافٍ ومشمس" : "ليلة صافية", icon: isDay ? "☀️" : "🌙", theme: isDay ? "theme-clear-day" : "theme-clear-night", mode: isDay ? "sun" : "stars" };
+      }
+      if ([1, 2, 3, 45, 48].includes(code)) {
+        return { label: code <= 2 ? "غائم جزئياً" : "غائم", icon: "⛅", theme: "theme-cloudy", mode: "clouds" };
+      }
+      if ([71, 73, 75, 77, 85, 86].includes(code)) {
+        return { label: "ثلوج متوقعة", icon: "🌨️", theme: "theme-snow", mode: "snow" };
+      }
       return { label: "أمطار متفرقة", icon: "🌧️", theme: "theme-rain", mode: "rain" };
     }
 
@@ -290,16 +253,15 @@
       const pts = temps.map((t, i) => {
         const x = pad + (i * (w - pad * 2)) / (temps.length - 1);
         const y = h - 12 - ((t - min) / span) * (h - 26);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
+        return x.toFixed(1) + "," + y.toFixed(1);
       });
-      return `
-        <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" aria-hidden="true">
-          <polyline fill="none" stroke="#f6c478" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(" ")}" />
-          ${pts.map((pt) => {
-            const [cx, cy] = pt.split(",");
-            return `<circle cx="${cx}" cy="${cy}" r="3" fill="#fff3d6" />`;
-          }).join("")}
-        </svg>`;
+      const circles = pts.map((pt) => {
+        const parts = pt.split(",");
+        return '<circle cx="' + parts[0] + '" cy="' + parts[1] + '" r="3" fill="#fff3d6" />';
+      }).join("");
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="' + h + '" aria-hidden="true">' +
+        '<polyline fill="none" stroke="#f6c478" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(" ") + '" />' +
+        circles + '</svg>';
     }
 
     function formatArabicDate(isoDate) {
@@ -307,98 +269,5 @@
       return d.toLocaleDateString("ar", { weekday: "long", month: "long", day: "numeric" });
     }
 
-function renderForecast(data, cityName) {
-document.getElementById("cityTitle").textContent = cityName;
-const cur = data.current || { weather_code: 2, is_day: 1 };
-const meta = weatherMeta(cur.weather_code, cur.is_day);
-document.body.className = meta.theme;
-setupParticles(meta.mode);
-const container = document.getElementById("daysContainer");
-container.innerHTML = "";
-const daily = data.daily;
-const hourly = data.hourly;
-daily.time.slice(0, 5).forEach((dateStr, dIdx) => {
-const dMeta = weatherMeta(daily.weather_code[dIdx], 1);
-const tMax = Math.round(daily.temperature_2m_max[dIdx]);
-const tMin = Math.round(daily.temperature_2m_min[dIdx]);
-const rainProb = Math.round(daily.precipitation_probability_max[dIdx] ?? 0);
-const rainSum = (daily.precipitation_sum[dIdx] ?? 0).toFixed(1);
-const wind = Math.round(daily.wind_speed_10m_max[dIdx] ?? 0);
-const base = dIdx * 24;
-const picks = [0, 3, 6, 9, 12, 15, 18, 21].map((h) => base + h);
-const hTemps = picks.map((idx) => Math.round(hourly.temperature_2m[idx] ?? tMin));
-const card = document.createElement("article");
-card.className = "day-card" + (dIdx === 0 ? " open" : "");
-card.innerHTML = <div class="day-header"> <div> <div class="day-date">${formatArabicDate(dateStr)}</div> <div class="day-sub"> <span>${tMax}° / ${tMin}°</span> <span>💧 ${rainProb}%</span> </div> </div> <div class="day-right"> <div> <div style="font-size:13px;font-weight:600">${dMeta.label}</div> </div> <span class="day-icon">${dMeta.icon}</span> <span class="chevron">▼</span> </div> </div> <div class="day-details"> <div class="metrics-row"> <span>الرياح: ${wind} كم/س</span> <span>الهطول: ${rainSum} مم</span> </div> <div class="chart-wrap"> ${buildCurveSvg(hTemps)} <div class="hourly-strip"> ${picks.map((idx, i) => { const hm = weatherMeta(hourly.weather_code[idx] ?? 2, i >= 2 && i <= 6 ? 1 : 0); const hr = String((hourly.time[idx] || "").slice(11, 16) ||${i * 3}:00); const pr = Math.round(hourly.precipitation_probability[idx] ?? 0); return 
-
-${hr}
-${hm.icon}
-${hTemps[i]}°
-${pr}%
-; }).join("")} </div> </div> </div> ;
-card.querySelector(".day-header").addEventListener("click", () => {
-card.classList.toggle("open");
-});
-container.appendChild(card);
-});
-}
-let currentCoords = { lat: 36.2642, lon: 2.7539, name: "المدية" };
-async function loadWeather(lat, lon, name) {
-const note = document.getElementById("statusNote");
-note.textContent = "جارٍ تحديث التوقعات...";
-const url = https://open-meteo.com{lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=5;
-try {
-const res = await fetch(url);
-if (!res.ok) throw new Error("network");
-const data = await res.json();
-currentCoords = { lat, lon, name };
-renderForecast(data, name);
-note.textContent = "بيانات حية من Open-Meteo (اضغط على أي يوم لفتحه أو إغلاقه)";
-} catch {
-const fallback = {
-current: { weather_code: 71, is_day: 1 },
-daily: {
-time: ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"],
-weather_code: [71, 0, 1, 61, 2],
-temperature_2m_max: [6, 8, 9, 7, 10],
-temperature_2m_min: [-1, -2, 0, 2, 1],
-precipitation_sum: [7.6, 0, 0, 4.2, 0.4],
-precipitation_probability_max: [65, 10, 15, 55, 20],
-wind_speed_10m_max: [14, 9, 11, 18, 10]
-},
-hourly: {
-time: Array.from({ length: 120 }, (, i) => 2026-12-23T${String(i % 24).padStart(2, "0")}:00),
-temperature_2m: Array.from({ length: 120 }, (, i) => Math.round(2 + 4 * Math.sin(((i % 24) - 6) / 4))),
-precipitation_probability: Array.from({ length: 120 }, (, i) => (i < 24 ? 50 : 15)),
-weather_code: Array.from({ length: 120 }, (, i) => (i < 24 ? 71 : 1))
-}
-};
-renderForecast(fallback, name);
-note.textContent = "وضع المعاينة بدون إنترنت (بيانات تجريبية)";
-}
-}
-document.getElementById("refreshBtn").addEventListener("click", () => {
-loadWeather(currentCoords.lat, currentCoords.lon, currentCoords.name);
-});
-document.getElementById("searchToggle").addEventListener("click", () => {
-document.getElementById("searchForm").classList.toggle("open");
-});
-document.getElementById("searchForm").addEventListener("submit", async (e) => {
-e.preventDefault();
-const q = document.getElementById("cityInput").value.trim();
-if (!q) return;
-try {
-const res = await fetch(https://open-meteo.com{encodeURIComponent(q)}&count=1&language=ar);
-const geo = await res.json();
-if (geo.results && geo.results.length) {
-const c = geo.results[0];
-document.getElementById("searchForm").classList.remove("open");
-loadWeather(c.latitude, c.longitude, c.name);
-}
-} catch {
-document.getElementById("statusNote").textContent = "تعذّر البحث عن المدينة حالياً.";
-}
-});
-setupParticles("clouds");
-animateBg();
-loadWeather(currentCoords.lat, currentCoords.lon, currentCoords.name);
+    function renderForecast(data, cityName) {
+      document.getElementById("cityTitle").textContent = cityName;
