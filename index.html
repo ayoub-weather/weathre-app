@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="مُزن — تطبيق طقس مباشر بخلفيات متحركة وتوقعات يومية وساعية">
+<meta name="description" content="مُزن — تطبيق طقس مباشر بخلفيات متحركة">
 <title>مُزن</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,sans-serif;color:#fff;min-height:100vh;background:#1e293b;overflow-x:hidden}
-#bg{position:fixed;inset:-12px;background-size:cover;background-position:center;z-index:-1;animation:mv 20s ease-in-out infinite alternate;transition:background .7s}
+#bg{position:fixed;inset:-12px;background-size:cover;background-position:center;z-index:-1;animation:mv 20s ease-in-out infinite alternate}
 @keyframes mv{from{transform:scale(1)}to{transform:scale(1.06)}}
 body.clear-day #bg{background-image:linear-gradient(#1d4ed8,#3b82f6,#93c5fd)}
 body.golden #bg{background-image:radial-gradient(circle at 78% 20%,#fde68a,#fb923c 30%,#ea580c 60%,#431407)}
@@ -16,22 +16,13 @@ body.rain-day #bg{background-image:linear-gradient(#1f2937,#475569,#1e293b)}
 body.clear-night #bg{background-image:radial-gradient(circle at 25% 18%,#1e293b,#0f172a 55%,#05070d)}
 body.rain-night #bg{background-image:linear-gradient(#05080f,#0f172a 55%,#172033)}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-main{position:relative;z-index:1;max-width:430px;margin:auto;padding:14px 14px 28px}
-header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
-header,form{margin-bottom:10px}
-button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:999px;padding:8px 13px;backdrop-filter:blur(10px);font-size:13px}
-button{cursor:pointer}
+main{position:relative;z-index:1;max-width:430px;margin:auto;padding:14px}
+header,form,.hdr{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}
+button,input{border:1px solid #ffffff44;background:#10192666;color:#fff;border-radius:999px;padding:8px 13px;backdrop-filter:blur(10px)}
 input{flex:1;outline:none}
-.hero{width:250px;height:250px;margin:6px auto 14px;padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#121c2966;border:1px solid #ffffff44;border-radius:50%;backdrop-filter:blur(14px)}
-.big{font-size:46px;font-weight:700}
-.pills{display:flex;justify-content:center;gap:6px 9px;font-size:11px;opacity:.9;flex-wrap:wrap;margin-top:6px}
-.card{background:#121c2966;border:1px solid #ffffff38;border-radius:26px;padding:13px 15px;margin-bottom:10px;backdrop-filter:blur(12px)}
-.hdr{cursor:pointer}
-.det{display:none;margin-top:9px;padding-top:8px;border-top:1px solid #ffffff26;font-size:12px}
-.card.open .det{display:block}
-.hrs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;margin-top:6px;font-size:10px}
-.hrs div{background:#ffffff14;border-radius:12px;padding:5px 1px}
-.hrs span{color:#93c5fd;display:block}
+.hero{width:240px;height:240px;margin:8px auto 14px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;background:#121c2966;border:1px solid #ffffff44;border-radius:50%;backdrop-filter:blur(14px)}
+.big{font-size:44px;font-weight:700}
+.card{background:#121c2966;border:1px solid #ffffff38;border-radius:24px;padding:12px 15px;margin-bottom:10px;backdrop-filter:blur(12px)}
 #note{text-align:center;font-size:11px;opacity:.85;margin-top:6px}
 </style>
 </head>
@@ -40,45 +31,40 @@ input{flex:1;outline:none}
 <canvas id="c"></canvas>
 <main>
   <header>
-    <div><b id="city" style="font-size:18px">المدية</b> <small style="opacity:.75">• مُزن</small></div>
-    <div>
-      <button id="gps" type="button">📍</button>
-      <button id="f" type="button">🔎</button>
-    </div>
+    <div><b id="city">المدية</b> <small>• مُزن</small></div>
+    <div><button id="gps" type="button">📍</button> <button id="f" type="button">🔎</button></div>
   </header>
-  <form id="sf" hidden><input id="q" placeholder="اسم المدينة (مثال: الجزائر)"><button type="submit">بحث</button></form>
+  <form id="sf" hidden><input id="q" placeholder="اسم المدينة"><button type="submit">بحث</button></form>
   <section id="hero" class="hero"></section>
   <section id="out"></section>
   <p id="note"></p>
 </main>
 <script>
 const g=id=>document.getElementById(id),cv=g("c"),cx=cv.getContext("2d");
-const W_API="https://open-meteo.com";
-const G_API="https://open-meteo.com";
+const W_API=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9");
+const G_API=atob("aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ==");
 const IMGS={"clear-day":"bg/clear-day.jpg","golden":"bg/golden-sun.jpg","rain-day":"bg/rain-day.jpg","clear-night":"bg/clear-night.jpg","rain-night":"bg/rain-night.jpg"};
-const okImg={};
-Object.entries(IMGS).forEach(([k,s])=>{const im=new Image();im.onload=()=>{okImg[k]=s;if(document.body.className===k)setBg(k,mode)};im.src=s});
-let loc=JSON.parse(localStorage.getItem("weather_city_v1")||'{"lat":36.2642,"lon":2.7539,"name":"المدية"}');
-let mode="sun",pts=[],tk=0;
+const ok={};
+Object.entries(IMGS).forEach(([k,s])=>{const im=new Image();im.onload=()=>{ok[k]=s;if(document.body.className===k)setBg(k,mode)};im.src=s});
+let loc={lat:36.2642,lon:2.7539,name:"المدية"},mode="sun",pts=[],tk=0;
+try{loc=JSON.parse(localStorage.getItem("weather_city_v1"))||loc}catch{}
 const deg=v=>Math.round(v??0)+"°",hm=s=>s?s.slice(11,16):"--:--";
 const mins=s=>s&&s.length>=16?+s.slice(11,13)*60+ +s.slice(14,16):null;
 const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();onresize=fit;
-
 function setBg(cls,m){
   document.body.className=cls;
-  g("bg").style.backgroundImage=okImg[cls]?`linear-gradient(#080e1844,#080e1877),url("${okImg[cls]}")`:"";
+  g("bg").style.backgroundImage=ok[cls]?`linear-gradient(#080e1844,#080e1877),url("${ok[cls]}")`:"";
   mode=m;pts=[];
-  const rain=m==="rain"||m==="rain-night",n=rain?115:m==="stars"?80:m==="golden"?28:12;
-  for(let i=0;i<n;i++)pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*2.2,vx:rain?-1.8:m==="stars"?0:.2,vy:rain?9+Math.random()*4:m==="golden"?-.25:0,p:Math.random()*6});
+  const r=m==="rain"||m==="rain-night",n=r?110:m==="stars"?75:24;
+  for(let i=0;i<n;i++)pts.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*2,vx:r?-1.8:0,vy:r?9+Math.random()*4:m==="golden"?-.25:0,p:Math.random()*6});
 }
 (function loop(){
   tk+=.03;cx.clearRect(0,0,cv.width,cv.height);
   if(mode==="sun"||mode==="golden"){
-    const x=cv.width*.78,y=cv.height*.19,r=cx.createRadialGradient(x,y,10,x,y,190);
-    r.addColorStop(0,mode==="golden"?"rgba(255,215,120,.8)":"rgba(255,248,200,.55)");
-    r.addColorStop(.45,mode==="golden"?"rgba(255,135,40,.35)":"rgba(255,235,150,.12)");
-    r.addColorStop(1,"rgba(255,120,30,0)");
-    cx.fillStyle=r;cx.beginPath();cx.arc(x,y,190,0,7);cx.fill();
+    const x=cv.width*.78,y=cv.height*.2,gr=cx.createRadialGradient(x,y,10,x,y,190);
+    gr.addColorStop(0,mode==="golden"?"rgba(255,215,120,.8)":"rgba(255,248,200,.55)");
+    gr.addColorStop(1,"rgba(255,120,30,0)");
+    cx.fillStyle=gr;cx.beginPath();cx.arc(x,y,190,0,7);cx.fill();
   }
   pts.forEach(p=>{
     if(mode==="rain"||mode==="rain-night"){
@@ -91,62 +77,47 @@ function setBg(cls,m){
     }
     p.x+=p.vx;p.y+=p.vy;
     if(p.y>cv.height+20){p.y=-10;p.x=Math.random()*cv.width}
-    if(p.y<-20){p.y=cv.height+10;p.x=Math.random()*cv.width}
-    if(p.x<0)p.x=cv.width;if(p.x>cv.width)p.x=0;
+    if(p.y<-20)p.y=cv.height+10;
+    if(p.x<0)p.x=cv.width;
   });
   requestAnimationFrame(loop);
 })();
-
 function info(w,d=1,gold=false){
-  if([51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(+w))
+  if([51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99].includes(+w))
     return{t:d?"أمطار":"ليل شتوي ممطر",i:w>=95?"⛈️":"🌧️",c:d?"rain-day":"rain-night",b:d?"rain":"rain-night"};
-  if([71,73,75,77,85,86].includes(+w))
-    return{t:d?"ثلوج":"ليل مثلج",i:"❄️",c:d?"rain-day":"rain-night",b:d?"rain":"rain-night"};
   if(d&&gold&&w<=2)return{t:"شمس دافئة",i:"🌇",c:"golden",b:"golden"};
   if(w===0)return{t:d?"سماء صافية":"ليل صافٍ",i:d?"☀️":"🌙",c:d?"clear-day":"clear-night",b:d?"sun":"stars"};
-  return{t:w===3?"غائم":w===45||w===48?"ضبابي":"غائم جزئياً",i:d?"🌤️":"☁️",c:d?"clear-day":"clear-night",b:d?"sun":"stars"};
+  return{t:"غائم",i:d?"🌤️":"☁️",c:d?"clear-day":"clear-night",b:d?"sun":"stars"};
 }
-
-function show(j,name){
-  g("city").textContent=name;
-  const cu=j.current,d=j.daily,h=j.hourly,now=mins(cu.time),sr=mins(d.sunrise?.[0]),ss=mins(d.sunset?.[0]);
-  const gold=cu.is_day===1&&now!==null&&((sr!==null&&Math.abs(now-sr)<=65)||(ss!==null&&Math.abs(now-ss)<=65));
-  const cur=info(cu.weather_code,cu.is_day,gold);
-  setBg(cur.c,cur.b);
-  g("hero").innerHTML=`<div class="big">${deg(cu.temperature_2m)} ${cur.i}</div><div>${cur.t}</div><div class="pills"><span>🌡️ ${deg(cu.apparent_temperature)}</span><span>💧 ${Math.round(cu.relative_humidity_2m)}%</span><span>💨 ${Math.round(cu.wind_speed_10m)} كم/س</span></div><div class="pills"><span>🌅 ${hm(d.sunrise?.[0])}</span><span>🌇 ${hm(d.sunset?.[0])}</span></div>`;
-  const sl=[0,3,6,9,12,15,18,21];
-  g("out").innerHTML="";
-  d.time.forEach((t,i)=>{
-    const m=info(d.weather_code[i],1,false),b=i*24;
-    const dt=i===0?"اليوم":new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"short"});
-    const el=document.createElement("article");
-    el.className="card"+(i?"":" open");
-    el.innerHTML=`<div class="hdr"><div><b>${dt}</b><div>${deg(d.temperature_2m_max[i])} / ${deg(d.temperature_2m_min[i])} • 💧 ${Math.round(d.precipitation_probability_max[i]||0)}%</div></div><div>${m.t} ${m.i}</div></div><div class="det"><div class="met"><span>💨 ${Math.round(d.wind_speed_10m_max[i]||0)} كم/س</span><span>☔ ${Number(d.precipitation_sum[i]||0).toFixed(1)} مم</span><span>🌅 ${hm(d.sunrise[i])} - 🌇 ${hm(d.sunset[i])}</span></div><div class="hrs">${sl.map(s=>`<div>${s}:00<br>${info(h.weather_code[b+s]??2,s>5&&s<19?1:0,s===6||s===17||s===18).i}<br><b>${deg(h.temperature_2m[b+s])}</b><span>${Math.round(h.precipitation_probability[b+s]||0)}%</span></div>`).join("")}</div></div>`;
-    el.firstChild.onclick=()=>el.classList.toggle("open");
-    g("out").appendChild(el);
-  });
-}
-
 async function load(lat,lon,name){
   try{
-    const r=await fetch(`${W_API}${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=7`);
-    if(!r.ok)throw 0;
-    const j=await r.json();
-    loc={lat,lon,name};localStorage.setItem("weather_city_v1",JSON.stringify(loc));
-    show(j,name);g("note").textContent="بيانات حية من Open-Meteo";
-  }catch{g("note").textContent="تعذر تحديث البيانات حالياً"}
+    const r=await fetch(`${W_API}${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=5`);
+    const j=await r.json(),cu=j.current,d=j.daily;
+    const now=mins(cu.time),sr=mins(d.sunrise[0]),ss=mins(d.sunset[0]);
+    const gold=cu.is_day===1&&now!==null&&(Math.abs(now-sr)<=65||Math.abs(now-ss)<=65);
+    const cur=info(cu.weather_code,cu.is_day,gold);
+    loc={lat,lon,name};try{localStorage.setItem("weather_city_v1",JSON.stringify(loc))}catch{}
+    g("city").textContent=name;setBg(cur.c,cur.b);
+    g("hero").innerHTML=`<div class="big">${deg(cu.temperature_2m)} ${cur.i}</div><div>${cur.t}</div><small>💧 ${Math.round(cu.relative_humidity_2m)}% • 💨 ${Math.round(cu.wind_speed_10m)} كم/س</small><small>🌅 ${hm(d.sunrise[0])} • 🌇 ${hm(d.sunset[0])}</small>`;
+    g("out").innerHTML=d.time.map((t,i)=>{
+      const m=info(d.weather_code[i],1,false);
+      const dt=i===0?"اليوم":new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long"});
+      return`<div class="card"><div class="hdr" style="margin:0"><b>${dt}</b><span>${deg(d.temperature_2m_max[i])} / ${deg(d.temperature_2m_min[i])}</span><span>${m.t} ${m.i}</span></div></div>`;
+    }).join("");
+    g("note").textContent="بيانات حية من Open-Meteo";
+  }catch(e){g("note").textContent="خطأ: "+e.message}
 }
-
 g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
-g("gps").onclick=()=>navigator.geolocation?.getCurrentPosition(p=>load(p.coords.latitude.toFixed(4),p.coords.longitude.toFixed(4),"موقعي الحالي"),()=>g("note").textContent="فعّل GPS للوصول للموقع");
+g("gps").onclick=()=>navigator.geolocation?.getCurrentPosition(p=>load(p.coords.latitude.toFixed(4),p.coords.longitude.toFixed(4),"موقعي الحالي"));
 g("sf").onsubmit=async e=>{
   e.preventDefault();const s=g("q").value.trim();if(!s)return;
-  try{
-    const x=(await (await fetch(G_API+encodeURIComponent(s)+"&count=1&language=ar")).json()).results?.[0];
-    if(x){g("sf").hidden=true;load(x.latitude,x.longitude,x.name)}else g("note").textContent="لم يتم العثور على المدينة";
-  }catch{g("note").textContent="تعذر البحث حالياً"}
+  const r=await fetch(G_API+encodeURIComponent(s)+"&count=1&language=ar");
+  const x=(await r.json()).results?.[0];
+  if(x){g("sf").hidden=true;load(x.latitude,x.longitude,x.name)}
 };
+setBg("clear-day","sun");
 load(loc.lat,loc.lon,loc.name);
 </script>
 </body>
 </html>
+
