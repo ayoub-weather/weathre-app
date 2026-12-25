@@ -1,375 +1,157 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#1458c7" />
-  <title>الطقس</title>
-  <style>
-    :root {
-      --blue-top: #1c65d6;
-      --blue-mid: #1454be;
-      --blue-bot: #0c3e96;
-      --panel: #0a3478;
-      --panel-2: #082b63;
-      --line: rgba(255, 255, 255, 0.14);
-      --text: #ffffff;
-      --muted: rgba(255, 255, 255, 0.78);
-      --green: #22c55e;
-      --orange: #f9572a;
-      --pill: #efe6f7;
-      --pill-ic: #1a3b7a;
-      --sw-off: #475569;
-      --sw-on: #7c3aed;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: var(--text);
-      background: linear-gradient(180deg, var(--blue-top), var(--blue-mid) 52%, var(--blue-bot));
-    }
-    body {
-      padding-bottom: calc(78px + env(safe-area-inset-bottom));
-      transition: background 0.35s ease;
-    }
-    body.bg-real { background: linear-gradient(180deg, #1b63d1, #0f48a8 55%, #092c69); }
-    body.bg-cartoon { background: linear-gradient(180deg, #2b8be6, #1d64bd 55%, #163b7a); }
-    body.bg-art { background: linear-gradient(180deg, #2c5b8c, #4a3f78 55%, #1f2b59); }
-    body.bg-dark-real { background: linear-gradient(180deg, #0b1c3d, #0a2554 55%, #061530); }
-    body.bg-dark-art { background: linear-gradient(180deg, #181a3f, #2a1f4d 55%, #0d1633); }
-    body.bg-dark-cartoon { background: linear-gradient(180deg, #142c54, #102344 55%, #09152b); }
-
-    .wrap {
-      max-width: 480px;
-      margin: 0 auto;
-      padding: calc(10px + env(safe-area-inset-top)) 14px 18px;
-    }
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 52px;
-      margin-bottom: 10px;
-    }
-    .topbar h1 { font-size: 20px; font-weight: 700; margin: 0; }
-    .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: 0;
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
-      font-size: 18px;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-    }
-    .row-actions { display: flex; align-items: center; gap: 8px; }
-    [hidden] { display: none !important; }
-
-    /* بطاقة الطقس الرئيسية */
-    .hero {
-      border-radius: 20px;
-      padding: 18px;
-      margin-bottom: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: linear-gradient(135deg, #0ea5e9, #1d4ed8 65%, #1e3a8a);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-    }
-    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .city-name { font-size: 22px; font-weight: 700; }
-    .temp-big { font-size: 56px; font-weight: 700; line-height: 1; margin: 10px 0 6px; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .chip {
-      background: rgba(8, 25, 62, 0.42);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 6px 10px;
-      font-size: 12px;
-    }
-    .panel {
-      background: var(--panel);
-      border-radius: 16px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-    }
-    .panel-title { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
-    .h-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-    .h-item {
-      min-width: 68px;
-      background: var(--panel-2);
-      border-radius: 12px;
-      padding: 8px 6px;
-      text-align: center;
-      font-size: 12px;
-    }
-    .day-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 9px 0;
-      border-bottom: 1px solid var(--line);
-      font-size: 14px;
-    }
-    .day-row:last-child { border-bottom: 0; }
-    #note { min-height: 18px; font-size: 13px; color: #fde68a; margin: 0 0 8px; }
-    #sf { display: flex; gap: 8px; margin-bottom: 10px; }
-    #sf input {
-      flex: 1;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: #fff;
-      padding: 10px 12px;
-      font: inherit;
-    }
-    #sf button {
-      border-radius: 12px;
-      border: 0;
-      background: var(--orange);
-      color: #fff;
-      padding: 0 16px;
-      font: inherit;
-      font-weight: 700;
-    }
-    iframe#rad { width: 100%; height: 240px; border: 0; border-radius: 14px; margin-top: 10px; }
-
-    /* تبويب المكان */
-    .loc-card {
-      position: relative;
-      height: 118px;
-      border-radius: 16px;
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
-      background: linear-gradient(125deg, #0077ff, #1ca3ff 60%, #4ec5ff);
-      padding: 14px 16px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      cursor: pointer;
-    }
-    .loc-badges {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .dot-green {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #16a34a;
-      border: 2px solid #86efac;
-    }
-    .fab {
-      position: fixed;
-      left: 18px;
-      bottom: calc(86px + env(safe-area-inset-bottom));
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      border: 0;
-      background: var(--orange);
-      color: #fff;
-      font-size: 30px;
-      line-height: 1;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-      cursor: pointer;
-      z-index: 20;
-    }
-
-    /* تبويب الموضوع */
-    .subtabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      margin-bottom: 14px;
-      text-align: center;
-    }
-    .subtab {
-      background: transparent;
-      border: 0;
-      color: var(--muted);
-      font: inherit;
-      font-size: 14px;
-      padding: 8px 2px 10px;
-      position: relative;
-      cursor: pointer;
-    }
-    .subtab.active { color: #fff; font-weight: 700; }
-    .subtab.active::after {
-      content: "";
-      position: absolute;
-      bottom: 2px;
-      left: 34%;
-      right: 34%;
-      height: 3px;
-      border-radius: 3px;
-      background: #fff;
-    }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .theme-card {
-      background: var(--panel);
-      border-radius: 14px;
-      overflow: hidden;
-      cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .preview {
-      height: 148px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      position: relative;
-    }
-    .strips {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      width: 100%;
-      height: 100%;
-      padding: 0;
-    }
-    .strips i { display: block; height: 100%; }
-    .theme-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 10px;
-      font-size: 13px;
-      min-height: 44px;
-    }
-    .radio {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: 2px solid #22c55e;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .theme-card.selected .radio::after {
-      content: "";
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: #22c55e;
-    }
-    .widget-box {
-      background: rgba(15, 23, 42, 0.72);
-      border-radius: 10px;
-      padding: 8px;
-      width: 92%;
-      font-size: 11px;
-    }
-
-    /* القائمة الجانبية (مطابقة لصورة الإعدادات) */
-    #drawer {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(2, 12, 34, 0.55);
-      display: flex;
-      justify-content: flex-start;
-    }
-    .drawer-sheet {
-      width: 82%;
-      max-width: 340px;
-      height: 100%;
-      background: linear-gradient(180deg, #124fb3, #0b3987);
-      padding: calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
-      overflow-y: auto;
-    }
-    .d-group {
-      background: #0a3478;
-      border-radius: 14px;
-      padding: 4px 12px;
-      margin-bottom: 12px;
-    }
-    .d-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 2px;
-      font-size: 14px;
-      cursor: pointer;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .d-row:last-child { border-bottom: 0; }
-    .d-val { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .sw {
-      width: 40px;
-      height: 22px;
-      border-radius: 99px;
-      background: var(--sw-off);
-      position: relative;
-      transition: background 0.2s;
-    }
-    .sw::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #e2e8f0;
-      transition: transform 0.2s;
-    }
-    .sw.on { background: var(--sw-on); }
-    .sw.on::after { transform: translateX(-18px); background: #fff; }
-
-    /* الشريط السفلي */
-    .bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: calc(68px + env(safe-area-inset-bottom));
-      padding-bottom: env(safe-area-inset-bottom);
-      background: #0a357a;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      z-index: 30;
-    }
-    .nav-btn {
-      background: transparent;
-      border: 0;
-      color: var(--muted);
-      font: inherit;
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-    .nav-pill {
-      width: 58px;
-      height: 30px;
-      border-radius: 99px;
-      display: grid;
-      place-items: center;
-
-} else {
-g("note").textContent = لم يتم العثور على "${s}";
-}
-} catch {
-g("note").textContent = "تعذر البحث حالياً";
-}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الطقس</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px 12px 76px;font-family:system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#1b63d1,#0f48a8 55%,#092c69)}
+body.cartoon{background:linear-gradient(180deg,#2b8be6,#1d64bd 55%,#163b7a)}
+body.art{background:linear-gradient(180deg,#2c5b8c,#4a3f78 55%,#1f2b59)}
+body.dark-real{background:linear-gradient(180deg,#0b1c3d,#0a2554 55%,#061530)}
+body.dark-art{background:linear-gradient(180deg,#181a3f,#2a1f4d 55%,#0d1633)}
+body.dark-cartoon{background:linear-gradient(180deg,#142c54,#102344 55%,#09152b)}
+[hidden]{display:none!important}
+.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bar{margin-bottom:10px}
+.btns{display:flex;gap:6px}
+button,input{font:inherit;color:#fff;border:0;border-radius:12px;background:rgba(255,255,255,.15);padding:8px 11px}
+input{width:100%;background:#0a3478}
+.card{background:#0a3478;border-radius:16px;padding:14px;margin-bottom:10px}
+.hero{background:linear-gradient(135deg,#0ea5e9,#1d4ed8 65%,#1e3a8a)}
+.big{font-size:48px;font-weight:700;margin:6px 0}
+.sub{opacity:.8;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.th{background:#0a3478;border-radius:14px;padding:12px;border:2px solid transparent}
+.th.on{border-color:#22c55e}
+.nav{position:fixed;left:0;right:0;bottom:0;height:64px;background:#0a357a;display:grid;grid-template-columns:repeat(3,1fr)}
+.nav button{border-radius:0;background:none;opacity:.75}
+.nav button.on{opacity:1;font-weight:700;background:rgba(255,255,255,.12)}
+#drawer{position:fixed;inset:0;background:rgba(0,0,0,.55);padding:14px;z-index:20}
+#rad{width:100%;height:220px;border:0;border-radius:14px;margin-top:8px}
+#note{color:#fde68a;font-size:13px;margin:0 0 6px}
+</style>
+</head>
+<body class="real">
+<p id="note"></p>
+<div id="tab-wx">
+  <div class="bar">
+    <div class="btns"><button id="op">⚙</button><strong id="city">المدية</strong></div>
+    <div class="btns"><button id="f">🔍</button><button id="gps">◎</button><button id="sv">★</button><button id="rm">📡</button></div>
+  </div>
+  <form id="sf" class="bar" hidden><input id="q" placeholder="اسم المدينة..."><button>بحث</button></form>
+  <div class="card hero">
+    <div id="cond" class="sub">جارٍ التحميل...</div>
+    <div id="temp" class="big">--°</div>
+    <div id="extra" class="sub"></div>
+  </div>
+  <div id="daily" class="card"></div>
+  <iframe id="rad" hidden title="رادار"></iframe>
+</div>
+<div id="tab-loc" hidden>
+  <div class="bar"><strong>المكان</strong><button id="add">+</button></div>
+  <div id="favs"></div>
+</div>
+<div id="tab-th" hidden>
+  <div class="bar"><strong>الموضوع - الخلفية</strong></div>
+  <div id="bgs" class="grid"></div>
+</div>
+<div id="drawer" hidden>
+  <div class="card">
+    <div class="bar"><strong>الإعدادات</strong><button id="cl">✕</button></div>
+    <div class="row"><span>إدارة الموقع</span><button id="goLoc">فتح</button></div>
+    <div class="row"><span>موقعي</span><button id="goGps">GPS</button></div>
+    <div class="row"><span>الطقس اليومي</span><button data-sw="daily"></button></div>
+    <div class="row"><span>الحرارة</span><button data-u="t"></button></div>
+    <div class="row"><span>الرياح</span><button data-u="w"></button></div>
+    <div class="row"><span>مسح الكاش</span><button id="clearCache">مسح</button></div>
+  </div>
+</div>
+<nav class="nav">
+  <button data-tab="wx" class="on">☀ الطقس</button>
+  <button data-tab="loc">📍 المكان</button>
+  <button data-tab="th">★ الموضوع</button>
+</nav>
+<script>
+const g=id=>document.getElementById(id);
+const G="https://open-meteo.com";
+const FIX={"المديه":"المدية","الجزائر العاصمة":"الجزائر"};
+const U_OPTS={t:["°C","°F"],w:["km/h","m/s"]};
+const BGS=[["real","حقيقي"],["cartoon","الرسوم المتحركة"],["art","الفن"],["dark-real","Dark Real"],["dark-cartoon","رسوم مظلمة"],["dark-art","Dark Art"]];
+let pref={daily:true,bg:"real",u:{t:"°C",w:"km/h"}};
+try{pref=Object.assign(pref,JSON.parse(localStorage.weather_pref_v1||"{}"))}catch{}
+let fav=[];
+try{fav=JSON.parse(localStorage.weather_fav_v1||"[]")}catch{}
+let loc={name:"المدية",lat:36.2642,lon:2.7539},lastData=null;
+const savePref=()=>{try{localStorage.weather_pref_v1=JSON.stringify(pref)}catch{}};
+const bg=n=>{document.body.className=n||"real"};
+const theme=(m,c)=>bg(c||pref.bg||m);
+const rad=(a,b)=>"https://windy.com"+a+"&lon="+b+"&zoom=7&overlay=radar";
+const setTab=t=>{
+  ["wx","loc","th"].forEach(k=>{g("tab-"+k).hidden=k!==t});
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
 };
-renderThemes();
-drawFav();
-syncDrawer();
-theme("cloudy", pref.bg, loc.lat);
-bg(pref.bg);
-load(loc.lat, loc.lon, loc.name);
+const syncDrawer=()=>{
+  document.querySelectorAll("[data-sw]").forEach(b=>{b.textContent=pref[b.dataset.sw]?"مفعّل":"موقوف"});
+  document.querySelectorAll("[data-u]").forEach(b=>{b.textContent=pref.u[b.dataset.u]});
+  g("daily").hidden=!pref.daily;
+};
+const drawFav=()=>{
+  const box=g("favs");box.innerHTML="";
+  (fav.length?fav:[loc]).forEach(x=>{
+    const d=document.createElement("div");d.className="card";d.textContent=x.name;
+    d.onclick=()=>{setTab("wx");load(x.lat,x.lon,x.name)};
+    box.appendChild(d);
+  });
+};
+const drawBg=()=>{
+  const box=g("bgs");box.innerHTML="";
+  BGS.forEach(([id,lb])=>{
+    const b=document.createElement("button");
+    b.className="th"+(pref.bg===id?" on":"");b.textContent=lb;
+    b.onclick=()=>{pref.bg=id;savePref();bg(id);drawBg()};
+    box.appendChild(b);
+  });
+};
+const show=(j,aq,md,mn,name,nt)=>{
+  const c=j.current,d=j.daily;
+  const tv=v=>pref.u.t==="°F"?Math.round(v*9/5+32):Math.round(v);
+  const wv=pref.u.w==="m/s"?(c.wind_speed_10m/3.6).toFixed(1):Math.round(c.wind_speed_10m);
+  g("city").textContent=name;
+  g("cond").textContent=nt||"محدّث الآن";
+  g("temp").textContent=tv(c.temperature_2m)+pref.u.t;
+  g("extra").textContent="الرياح: "+wv+" "+pref.u.w+" | الرطوبة: "+c.relative_humidity_2m+"%";
+  g("daily").innerHTML=d.time.map((t,i)=>'<div class="row"><span>'+t+'</span><span>'+tv(d.temperature_2m_max[i])+'° / '+tv(d.temperature_2m_min[i])+'°</span></div>').join("");
+  g("daily").hidden=!pref.daily;
+};
+const load=async(lat,lon,name)=>{
+  loc={lat,lon,name};g("note").textContent="";
+  const k="wx_c_"+lat.toFixed(2)+"_"+lon.toFixed(2);
+  try{
+    const u="https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto";
+    const j=await(await fetch(u)).json();
+    try{localStorage.setItem(k,JSON.stringify(j))}catch{}
+    lastData={j,aq:null,md:null,mn:null,name,nt:"محدّث الآن"};
+    show(j,null,null,null,name,"محدّث الآن");
+    if(!g("rad").hidden)g("rad").src=rad(lat.toFixed(4),lon.toFixed(4));
+  }catch{g("note").textContent="تعذر جلب الطقس حالياً"}
+};
+g("op").onclick=()=>{g("drawer").hidden=false};
+g("cl").onclick=()=>{g("drawer").hidden=true};
+g("add").onclick=()=>{setTab("wx");g("sf").hidden=false};
+document.querySelectorAll("[data-tab]").forEach(b=>{b.onclick=()=>setTab(b.dataset.tab)});
+g("goLoc").onclick=()=>{g("drawer").hidden=true;setTab("loc")};
+g("goGps").onclick=()=>{g("drawer").hidden=true;setTab("wx");g("gps").click()};
+g("clearCache").onclick=()=>{Object.keys(localStorage).filter(k=>k.startsWith("wx_c_")).forEach(k=>localStorage.removeItem(k));alert("تم مسح ذاكرة التخزين المؤقت")};
+document.querySelectorAll("[data-sw]").forEach(r=>r.onclick=()=>{const k=r.dataset.sw;pref[k]=!pref[k];savePref();syncDrawer();if(lastData)show(lastData.j,lastData.aq,lastData.md,lastData.mn,lastData.name,lastData.nt)});
+document.querySelectorAll("[data-u]").forEach(r=>r.onclick=()=>{const k=r.dataset.u,arr=U_OPTS[k];pref.u[k]=arr[(arr.indexOf(pref.u[k])+1)%arr.length];savePref();syncDrawer();if(lastData)show(lastData.j,lastData.aq,lastData.md,lastData.mn,lastData.name,lastData.nt)});
+g("sv").onclick=()=>{const i=fav.findIndex(x=>x.name==loc.name);i>-1?fav.splice(i,1):fav.unshift({...loc});fav=fav.slice(0,5);try{localStorage.weather_fav_v1=JSON.stringify(fav)}catch{}drawFav()};
+g("rm").onclick=()=>{g("rad").hidden=!g("rad").hidden;if(!g("rad").hidden)g("rad").src=rad(loc.lat.toFixed(4),loc.lon.toFixed(4))};
+g("f").onclick=()=>{g("sf").hidden=!g("sf").hidden};
+g("gps").onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude,p.coords.longitude,"موقعي الحالي"),()=>g("note").textContent="فعّل GPS");
+g("sf").onsubmit=async e=>{e.preventDefault();let s=g("q").value.trim().replace(/\s+/g," ");if(!s)return;s=FIX[s]||s;try{const find=async(q,l="")=>{const d=await(await fetch(G+encodeURIComponent(q)+"&count=1"+l)).json();return d.results&&d.results[0]};const x=await find(s,"&language=ar")||await find(s.replace(/\s+/g,""))||await find(s);x?(g("sf").hidden=true,load(x.latitude,x.longitude,x.name)):g("note").textContent=`لم يتم العثور على "${s}"`}catch{g("note").textContent="تعذر البحث حالياً"}};
+drawBg();drawFav();syncDrawer();theme("cloudy",pref.bg,loc.lat);bg(pref.bg);load(loc.lat,loc.lon,loc.name);
+</script>
+</body>
+</html>
