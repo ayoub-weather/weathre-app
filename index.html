@@ -1,157 +1,44 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الطقس</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;padding:12px 12px 76px;font-family:system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#1b63d1,#0f48a8 55%,#092c69)}
-body.cartoon{background:linear-gradient(180deg,#2b8be6,#1d64bd 55%,#163b7a)}
-body.art{background:linear-gradient(180deg,#2c5b8c,#4a3f78 55%,#1f2b59)}
-body.dark-real{background:linear-gradient(180deg,#0b1c3d,#0a2554 55%,#061530)}
-body.dark-art{background:linear-gradient(180deg,#181a3f,#2a1f4d 55%,#0d1633)}
-body.dark-cartoon{background:linear-gradient(180deg,#142c54,#102344 55%,#09152b)}
-[hidden]{display:none!important}
-.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.bar{margin-bottom:10px}
-.btns{display:flex;gap:6px}
-button,input{font:inherit;color:#fff;border:0;border-radius:12px;background:rgba(255,255,255,.15);padding:8px 11px}
-input{width:100%;background:#0a3478}
-.card{background:#0a3478;border-radius:16px;padding:14px;margin-bottom:10px}
-.hero{background:linear-gradient(135deg,#0ea5e9,#1d4ed8 65%,#1e3a8a)}
-.big{font-size:48px;font-weight:700;margin:6px 0}
-.sub{opacity:.8;font-size:13px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.th{background:#0a3478;border-radius:14px;padding:12px;border:2px solid transparent}
-.th.on{border-color:#22c55e}
-.nav{position:fixed;left:0;right:0;bottom:0;height:64px;background:#0a357a;display:grid;grid-template-columns:repeat(3,1fr)}
-.nav button{border-radius:0;background:none;opacity:.75}
-.nav button.on{opacity:1;font-weight:700;background:rgba(255,255,255,.12)}
-#drawer{position:fixed;inset:0;background:rgba(0,0,0,.55);padding:14px;z-index:20}
-#rad{width:100%;height:220px;border:0;border-radius:14px;margin-top:8px}
-#note{color:#fde68a;font-size:13px;margin:0 0 6px}
-</style>
-</head>
-<body class="real">
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الطقس</title><style>
+*{box-sizing:border-box}body{margin:0;padding:12px 12px 72px;font-family:system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#1b63d1,#092c69)}
+body.cartoon{background:linear-gradient(180deg,#2b8be6,#1d64bd)}body.art{background:linear-gradient(180deg,#2c5b8c,#4a3f78)}body.dark{background:linear-gradient(180deg,#0b1c3d,#061530)}
+[hidden]{display:none!important}.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}.btns{display:flex;gap:5px}
+button,input{font:inherit;color:#fff;border:0;border-radius:14px;background:rgba(255,255,255,.16);padding:7px 10px}input{width:100%;background:#0a3478}
+.card{background:rgba(8,36,88,.88);border-radius:22px;padding:14px;margin-bottom:10px;border:1px solid rgba(255,255,255,.12)}
+.hero{background:linear-gradient(135deg,#0ea5e9,#1e3a8a)}.big{font-size:44px;font-weight:700;margin:4px 0}.sub{opacity:.8;font-size:12px}
+.drow{display:grid;grid-template-columns:48px 1fr 36px 26px 56px 26px;align-items:center;gap:5px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:12px}
+.drow:last-child{border-bottom:0}.trk{height:5px;border-radius:9px;background:rgba(255,255,255,.16);position:relative;overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#f59e0b,#facc15)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nav{position:fixed;left:0;right:0;bottom:0;height:60px;background:#0a357a;display:grid;grid-template-columns:repeat(3,1fr)}.nav button{border-radius:0;background:none}
+.nav .on{background:rgba(255,255,255,.14);font-weight:700}#drawer{position:fixed;inset:0;background:rgba(0,0,0,.55);padding:14px}
+#rad{width:100%;height:210px;border:0;border-radius:18px}#note{color:#fde68a;font-size:13px;margin:0 0 6px}
+</style></head><body class="real">
 <p id="note"></p>
 <div id="tab-wx">
-  <div class="bar">
-    <div class="btns"><button id="op">⚙</button><strong id="city">المدية</strong></div>
-    <div class="btns"><button id="f">🔍</button><button id="gps">◎</button><button id="sv">★</button><button id="rm">📡</button></div>
-  </div>
-  <form id="sf" class="bar" hidden><input id="q" placeholder="اسم المدينة..."><button>بحث</button></form>
-  <div class="card hero">
-    <div id="cond" class="sub">جارٍ التحميل...</div>
-    <div id="temp" class="big">--°</div>
-    <div id="extra" class="sub"></div>
-  </div>
-  <div id="daily" class="card"></div>
-  <iframe id="rad" hidden title="رادار"></iframe>
-</div>
-<div id="tab-loc" hidden>
-  <div class="bar"><strong>المكان</strong><button id="add">+</button></div>
-  <div id="favs"></div>
-</div>
-<div id="tab-th" hidden>
-  <div class="bar"><strong>الموضوع - الخلفية</strong></div>
-  <div id="bgs" class="grid"></div>
-</div>
-<div id="drawer" hidden>
-  <div class="card">
-    <div class="bar"><strong>الإعدادات</strong><button id="cl">✕</button></div>
-    <div class="row"><span>إدارة الموقع</span><button id="goLoc">فتح</button></div>
-    <div class="row"><span>موقعي</span><button id="goGps">GPS</button></div>
-    <div class="row"><span>الطقس اليومي</span><button data-sw="daily"></button></div>
-    <div class="row"><span>الحرارة</span><button data-u="t"></button></div>
-    <div class="row"><span>الرياح</span><button data-u="w"></button></div>
-    <div class="row"><span>مسح الكاش</span><button id="clearCache">مسح</button></div>
-  </div>
-</div>
-<nav class="nav">
-  <button data-tab="wx" class="on">☀ الطقس</button>
-  <button data-tab="loc">📍 المكان</button>
-  <button data-tab="th">★ الموضوع</button>
-</nav>
+<div class="bar"><div class="btns"><button id="op">⚙</button><strong id="city">المدية</strong></div><div class="btns"><button id="f">🔍</button><button id="gps">◎</button><button id="sv">★</button><button id="rm">📡</button></div></div>
+<form id="sf" class="bar" hidden><input id="q" placeholder="اسم المدينة..."><button>بحث</button></form>
+<div class="card hero"><div id="cond" class="sub">جارٍ التحميل...</div><div id="temp" class="big">--°</div><div id="extra" class="sub"></div></div>
+<div id="daily" class="card"></div><iframe id="rad" hidden title="رادار"></iframe></div>
+<div id="tab-loc" hidden><div class="bar"><strong>المكان</strong><button id="add">+</button></div><div id="favs"></div></div>
+<div id="tab-th" hidden><div class="bar"><strong>الموضوع</strong></div><div id="bgs" class="grid"></div></div>
+<div id="drawer" hidden><div class="card"><div class="bar"><strong>الإعدادات</strong><button id="cl">✕</button></div>
+<div class="row"><span>إدارة الموقع</span><button id="goLoc">فتح</button></div><div class="row"><span>موقعي</span><button id="goGps">GPS</button></div>
+<div class="row"><span>الطقس اليومي</span><button data-sw="daily"></button></div><div class="row"><span>الحرارة</span><button data-u="t"></button></div>
+<div class="row"><span>الرياح</span><button data-u="w"></button></div><div class="row"><span>الكاش</span><button id="clearCache">مسح</button></div></div></div>
+<nav class="nav"><button data-tab="wx" class="on">☀ الطقس</button><button data-tab="loc">📍 المكان</button><button data-tab="th">★ الموضوع</button></nav>
 <script>
-const g=id=>document.getElementById(id);
-const G="https://open-meteo.com";
-const FIX={"المديه":"المدية","الجزائر العاصمة":"الجزائر"};
-const U_OPTS={t:["°C","°F"],w:["km/h","m/s"]};
-const BGS=[["real","حقيقي"],["cartoon","الرسوم المتحركة"],["art","الفن"],["dark-real","Dark Real"],["dark-cartoon","رسوم مظلمة"],["dark-art","Dark Art"]];
-let pref={daily:true,bg:"real",u:{t:"°C",w:"km/h"}};
-try{pref=Object.assign(pref,JSON.parse(localStorage.weather_pref_v1||"{}"))}catch{}
-let fav=[];
-try{fav=JSON.parse(localStorage.weather_fav_v1||"[]")}catch{}
-let loc={name:"المدية",lat:36.2642,lon:2.7539},lastData=null;
-const savePref=()=>{try{localStorage.weather_pref_v1=JSON.stringify(pref)}catch{}};
-const bg=n=>{document.body.className=n||"real"};
-const theme=(m,c)=>bg(c||pref.bg||m);
-const rad=(a,b)=>"https://windy.com"+a+"&lon="+b+"&zoom=7&overlay=radar";
-const setTab=t=>{
-  ["wx","loc","th"].forEach(k=>{g("tab-"+k).hidden=k!==t});
-  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-};
-const syncDrawer=()=>{
-  document.querySelectorAll("[data-sw]").forEach(b=>{b.textContent=pref[b.dataset.sw]?"مفعّل":"موقوف"});
-  document.querySelectorAll("[data-u]").forEach(b=>{b.textContent=pref.u[b.dataset.u]});
-  g("daily").hidden=!pref.daily;
-};
-const drawFav=()=>{
-  const box=g("favs");box.innerHTML="";
-  (fav.length?fav:[loc]).forEach(x=>{
-    const d=document.createElement("div");d.className="card";d.textContent=x.name;
-    d.onclick=()=>{setTab("wx");load(x.lat,x.lon,x.name)};
-    box.appendChild(d);
-  });
-};
-const drawBg=()=>{
-  const box=g("bgs");box.innerHTML="";
-  BGS.forEach(([id,lb])=>{
-    const b=document.createElement("button");
-    b.className="th"+(pref.bg===id?" on":"");b.textContent=lb;
-    b.onclick=()=>{pref.bg=id;savePref();bg(id);drawBg()};
-    box.appendChild(b);
-  });
-};
-const show=(j,aq,md,mn,name,nt)=>{
-  const c=j.current,d=j.daily;
-  const tv=v=>pref.u.t==="°F"?Math.round(v*9/5+32):Math.round(v);
-  const wv=pref.u.w==="m/s"?(c.wind_speed_10m/3.6).toFixed(1):Math.round(c.wind_speed_10m);
-  g("city").textContent=name;
-  g("cond").textContent=nt||"محدّث الآن";
-  g("temp").textContent=tv(c.temperature_2m)+pref.u.t;
-  g("extra").textContent="الرياح: "+wv+" "+pref.u.w+" | الرطوبة: "+c.relative_humidity_2m+"%";
-  g("daily").innerHTML=d.time.map((t,i)=>'<div class="row"><span>'+t+'</span><span>'+tv(d.temperature_2m_max[i])+'° / '+tv(d.temperature_2m_min[i])+'°</span></div>').join("");
-  g("daily").hidden=!pref.daily;
-};
-const load=async(lat,lon,name)=>{
-  loc={lat,lon,name};g("note").textContent="";
-  const k="wx_c_"+lat.toFixed(2)+"_"+lon.toFixed(2);
-  try{
-    const u="https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto";
-    const j=await(await fetch(u)).json();
-    try{localStorage.setItem(k,JSON.stringify(j))}catch{}
-    lastData={j,aq:null,md:null,mn:null,name,nt:"محدّث الآن"};
-    show(j,null,null,null,name,"محدّث الآن");
-    if(!g("rad").hidden)g("rad").src=rad(lat.toFixed(4),lon.toFixed(4));
-  }catch{g("note").textContent="تعذر جلب الطقس حالياً"}
-};
-g("op").onclick=()=>{g("drawer").hidden=false};
-g("cl").onclick=()=>{g("drawer").hidden=true};
-g("add").onclick=()=>{setTab("wx");g("sf").hidden=false};
-document.querySelectorAll("[data-tab]").forEach(b=>{b.onclick=()=>setTab(b.dataset.tab)});
-g("goLoc").onclick=()=>{g("drawer").hidden=true;setTab("loc")};
-g("goGps").onclick=()=>{g("drawer").hidden=true;setTab("wx");g("gps").click()};
-g("clearCache").onclick=()=>{Object.keys(localStorage).filter(k=>k.startsWith("wx_c_")).forEach(k=>localStorage.removeItem(k));alert("تم مسح ذاكرة التخزين المؤقت")};
-document.querySelectorAll("[data-sw]").forEach(r=>r.onclick=()=>{const k=r.dataset.sw;pref[k]=!pref[k];savePref();syncDrawer();if(lastData)show(lastData.j,lastData.aq,lastData.md,lastData.mn,lastData.name,lastData.nt)});
-document.querySelectorAll("[data-u]").forEach(r=>r.onclick=()=>{const k=r.dataset.u,arr=U_OPTS[k];pref.u[k]=arr[(arr.indexOf(pref.u[k])+1)%arr.length];savePref();syncDrawer();if(lastData)show(lastData.j,lastData.aq,lastData.md,lastData.mn,lastData.name,lastData.nt)});
-g("sv").onclick=()=>{const i=fav.findIndex(x=>x.name==loc.name);i>-1?fav.splice(i,1):fav.unshift({...loc});fav=fav.slice(0,5);try{localStorage.weather_fav_v1=JSON.stringify(fav)}catch{}drawFav()};
-g("rm").onclick=()=>{g("rad").hidden=!g("rad").hidden;if(!g("rad").hidden)g("rad").src=rad(loc.lat.toFixed(4),loc.lon.toFixed(4))};
-g("f").onclick=()=>{g("sf").hidden=!g("sf").hidden};
-g("gps").onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude,p.coords.longitude,"موقعي الحالي"),()=>g("note").textContent="فعّل GPS");
-g("sf").onsubmit=async e=>{e.preventDefault();let s=g("q").value.trim().replace(/\s+/g," ");if(!s)return;s=FIX[s]||s;try{const find=async(q,l="")=>{const d=await(await fetch(G+encodeURIComponent(q)+"&count=1"+l)).json();return d.results&&d.results[0]};const x=await find(s,"&language=ar")||await find(s.replace(/\s+/g,""))||await find(s);x?(g("sf").hidden=true,load(x.latitude,x.longitude,x.name)):g("note").textContent=`لم يتم العثور على "${s}"`}catch{g("note").textContent="تعذر البحث حالياً"}};
-drawBg();drawFav();syncDrawer();theme("cloudy",pref.bg,loc.lat);bg(pref.bg);load(loc.lat,loc.lon,loc.name);
-</script>
-</body>
-</html>
+const g=id=>document.getElementById(id),G="https://open-meteo.com",U={t:["°C","°F"],w:["km/h","m/s"]},DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const wx=c=>c===0?["☀","مشمس"]:c<=2?["⛅","غائم جزئياً"]:c===3?["☁","غائم"]:c<=67?["🌧","أمطار"]:["⛈","عواصف"];
+let pref={daily:true,bg:"real",u:{t:"°C",w:"km/h"}},fav=[],loc={name:"المدية",lat:36.2642,lon:2.7539},last=null;
+try{pref=Object.assign(pref,JSON.parse(localStorage.weather_pref_v1||"{}"))}catch{}try{fav=JSON.parse(localStorage.weather_fav_v1||"[]")}catch{}
+const save=()=>{try{localStorage.weather_pref_v1=JSON.stringify(pref)}catch{}},rad=(a,b)=>"https://windy.com"+a+"&lon="+b+"&zoom=7&overlay=radar";
+const setTab=t=>{["wx","loc","th"].forEach(k=>g("tab-"+k).hidden=k!==t);document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===t))};
+const sync=()=>{document.querySelectorAll("[data-sw]").forEach(b=>b.textContent=pref[b.dataset.sw]?"مفعّل":"موقوف");document.querySelectorAll("[data-u]").forEach(b=>b.textContent=pref.u[b.dataset.u]);g("daily").hidden=!pref.daily};
+const drawFav=()=>{g("favs").innerHTML="";(fav.length?fav:[loc]).forEach(x=>{const d=document.createElement("div");d.className="card";d.textContent=x.name;d.onclick=()=>{setTab("wx");load(x.lat,x.lon,x.name)};g("favs").appendChild(d)})};
+const drawBg=()=>{g("bgs").innerHTML="";[["real","حقيقي"],["cartoon","رسوم"],["art","الفن"],["dark","داكن"]].forEach(([id,lb])=>{const b=document.createElement("button");b.textContent=lb;b.onclick=()=>{pref.bg=id;document.body.className=id;save()};g("bgs").appendChild(b)})};
+const show=(j,name)=>{const c=j.current,d=j.daily,tv=v=>pref.u.t==="°F"?Math.round(v*9/5+32):Math.round(v),wv=pref.u.w==="m/s"?(c.wind_speed_10m/3.6).toFixed(1):Math.round(c.wind_speed_10m),mn=Math.min(...d.temperature_2m_min),sp=Math.max(1,Math.max(...d.temperature_2m_max)-mn);g("city").textContent=name;g("cond").textContent=wx(c.weather_code)[1];g("temp").textContent=tv(c.temperature_2m)+pref.u.t;g("extra").textContent="الرياح: "+wv+" "+pref.u.w+" | الرطوبة: "+c.relative_humidity_2m+"%";g("daily").innerHTML=d.time.map((t,i)=>{const dt=new Date(t),dy=i===0?"اليوم":DAYS[dt.getDay()],[ic,tx]=wx(d.weather_code[i]),pr=d.precipitation_probability_max[i]||0,l=((d.temperature_2m_min[i]-mn)/sp*100).toFixed(0),w=Math.max(12,(d.temperature_2m_max[i]-d.temperature_2m_min[i])/sp*100).toFixed(0);return '<div class="drow"><b>'+dy+'</b><span>'+tx+'</span><span>'+ic+(pr?pr+"%":"")+'</span><span>'+tv(d.temperature_2m_min[i])+'°</span><div class="trk"><span class="fill" style="right:'+l+'%;width:'+w+'%"></span></div><span>'+tv(d.temperature_2m_max[i])+'°</span></div>'}).join("")};
+const load=async(lat,lon,name)=>{loc={lat,lon,name};g("note").textContent="";try{const j=await(await fetch("https://open-meteo.com"+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=10&timezone=auto")).json();last={j,name};show(j,name);if(!g("rad").hidden)g("rad").src=rad(lat.toFixed(4),lon.toFixed(4))}catch{g("note").textContent="تعذر جلب الطقس حالياً"}};
+g("op").onclick=()=>g("drawer").hidden=false;g("cl").onclick=()=>g("drawer").hidden=true;g("add").onclick=()=>{setTab("wx");g("sf").hidden=false};document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));g("goLoc").onclick=()=>{g("drawer").hidden=true;setTab("loc")};g("goGps").onclick=()=>{g("drawer").hidden=true;setTab("wx");g("gps").click()};g("clearCache").onclick=()=>{Object.keys(localStorage).filter(k=>k.startsWith("wx_c_")).forEach(k=>localStorage.removeItem(k));alert("تم مسح ذاكرة التخزين المؤقت")};document.querySelectorAll("[data-sw]").forEach(r=>r.onclick=()=>{pref[r.dataset.sw]=!pref[r.dataset.sw];save();sync()});document.querySelectorAll("[data-u]").forEach(r=>r.onclick=()=>{const k=r.dataset.u,a=U[k];pref.u[k]=a[(a.indexOf(pref.u[k])+1)%a.length];save();sync();if(last)show(last.j,last.name)});g("sv").onclick=()=>{const i=fav.findIndex(x=>x.name==loc.name);i>-1?fav.splice(i,1):fav.unshift({...loc});fav=fav.slice(0,5);try{localStorage.weather_fav_v1=JSON.stringify(fav)}catch{}drawFav()};g("rm").onclick=()=>{g("rad").hidden=!g("rad").hidden;if(!g("rad").hidden)g("rad").src=rad(loc.lat.toFixed(4),loc.lon.toFixed(4))};g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;g("gps").onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude,p.coords.longitude,"موقعي الحالي"),()=>g("note").textContent="فعّل GPS");g("sf").onsubmit=async e=>{e.preventDefault();const s=g("q").value.trim();if(!s)return;try{const d=await(await fetch(G+encodeURIComponent(s)+"&count=1&language=ar")).json(),x=d.results&&d.results[0];x?(g("sf").hidden=true,load(x.latitude,x.longitude,x.name)):g("note").textContent=`لم يتم العثور على "${s}"`}catch{g("note").textContent="تعذر البحث حالياً"}};
+document.body.className=pref.bg;drawBg();drawFav();sync();load(loc.lat,loc.lon,loc.name);
+</script></body></html>
