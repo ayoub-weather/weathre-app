@@ -1,87 +1,375 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>احوال الطقس dz</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}:root{--g:linear-gradient(135deg,#1e3a5f,#475569,#0f172a);--h:0deg;--f:brightness(1)}
-body{font-family:system-ui,"Noto Color Emoji",sans-serif;color:#fff;min-height:100vh;background:#0f172a;overflow-x:hidden}
-#bg{position:fixed;inset:-15%;z-index:-2;background:var(--g);background-size:240% 240%;filter:hue-rotate(var(--h)) var(--f);animation:b 14s ease-in-out infinite alternate}
-@keyframes b{to{background-position:100% 100%;transform:scale(1.07)}}
-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
-main{max-width:430px;margin:auto;padding:12px}
-header,form,.hdr,.met{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
-header,form,.fav{margin-bottom:8px}.tools,.fav,.lnk{display:flex;gap:5px;flex-wrap:wrap}
-button,input,.lnk a{border:1px solid #fff4;background:#10192666;color:#fff;border-radius:99px;padding:6px 11px;font-size:12px;text-decoration:none}
-button{cursor:pointer}input{flex:1;outline:none}.fav button,.lnk a{padding:4px 9px;font-size:11px}
-#al{border-radius:14px;padding:7px;margin-bottom:8px;font-size:12px;text-align:center}
-#rad{width:100%;height:210px;border:0;border-radius:18px;margin-bottom:8px}
-.hero{width:262px;height:262px;margin:6px auto 12px;padding:16px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#121c2966;border:1px solid #fff4;border-radius:50%}
-.big{font-size:44px;font-weight:700}.pills{display:flex;justify-content:center;gap:4px 7px;font-size:10.5px;flex-wrap:wrap;max-width:222px;margin-top:4px}
-.card{background:#121c2966;border:1px solid #fff3;border-radius:24px;padding:12px 14px;margin-bottom:9px}
-.hdr{cursor:pointer}.det{display:none;margin-top:8px;padding-top:8px;border-top:1px solid #fff2;font-size:12px}.open .det{display:block}
-.hrs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;font-size:10px;margin-top:6px}
-.hrs div{background:#fff1;border-radius:12px;padding:5px 1px}.hrs span{color:#93c5fd;display:block}
-#note{text-align:center;font-size:11px;opacity:.85;margin-top:6px}
-</style></head><body>
-<div id="bg"></div><canvas id="c"></canvas>
-<main>
-<header><div><b id="city" style="font-size:18px">المدية</b> <small>• احوال الطقس dz</small></div>
-<div class="tools"><button id="sv" type="button">⭐</button><button id="rm" type="button">🗺️</button><button id="gps" type="button">📍</button><button id="f" type="button">🔎</button></div></header>
-<div id="fav" class="fav"></div>
-<form id="sf" hidden><input id="q" placeholder="اسم المدينة (مثال: تمنراست)"><button type="submit">بحث</button></form>
-<div id="al" hidden></div><iframe id="rad" hidden loading="lazy"></iframe>
-<section id="hero" class="hero"></section><section id="src"></section><section id="out"></section>
-<article class="card"><div class="hdr" onclick="this.parentNode.classList.toggle('open')"><b>مواقع وصفحات الأرصاد</b><span>روابط سريعة</span></div>
-<div class="det lnk">
-<a href="https://meteo.dz" target="_blank" rel="noopener">meteo.dz</a>
-<a href="https://x.com" target="_blank" rel="noopener">X الأرصاد</a>
-<a href="https://youtube.com" target="_blank" rel="noopener">يوتيوب الأرصاد</a>
-<a href="https://windy.com" target="_blank" rel="noopener">Windy</a>
-<a href="https://yr.no" target="_blank" rel="noopener">Yr.no</a>
-<a href="https://ecmwf.int" target="_blank" rel="noopener">ECMWF</a>
-<a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>
-</div></article>
-<p id="note"></p>
-</main>
-<script>
-const g=i=>document.getElementById(i),cv=g("c"),cx=cv.getContext("2d"),R=document.documentElement.style;
-const W=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9"),G=atob("aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ=="),A=atob("aHR0cHM6Ly9haXItcXVhbGl0eS1hcGkub3Blbi1tZXRlby5jb20vdjEvYWlyLXF1YWxpdHk/bGF0aXR1ZGU9"),M=atob("aHR0cHM6Ly9hcGkubWV0Lm5vL3dlYXRoZXJhcGkvbG9jYXRpb25mb3JlY2FzdC8yLjAvY29tcGFjdD9sYXQ9"),RAD=atob("aHR0cHM6Ly9lbWJlZC53aW5keS5jb20vZW1iZWQuaHRtbD90eXBlPW1hcCZsb2NhdGlvbj1jb29yZGluYXRlcyZsYXQ9");
-const FIX={"تامر راست":"تمنراست","تامراست":"تمنراست","تمن راس":"تمنراست"},MODS=[["ECMWF","temperature_2m_ecmwf_ifs025"],["GFS","temperature_2m_gfs_seamless"],["ICON","temperature_2m_icon_seamless"],["Météo-Fr","temperature_2m_meteofrance_seamless"]];
-const SG=[["الشتاء","linear-gradient(135deg,#1e3a5f,#475569,#0f172a)","#e0f2fe99"],["الربيع","linear-gradient(135deg,#0f766e,#34d399,#1e3a5f)","#f9a8d4bb"],["الصيف","linear-gradient(135deg,#0284c7,#f59e0b,#1d4ed8)","#fef08a99"],["الخريف","linear-gradient(135deg,#9a3412,#d97706,#3b1d2a)","#fb923cbb"]];
-const WF={day:"brightness(1)",sunset:"sepia(.3) saturate(1.3)",cloudy:"saturate(.7) brightness(.85)",night:"brightness(.42)",rain:"saturate(.55) brightness(.7)",rainNight:"saturate(.5) brightness(.35)",snow:"saturate(.5) brightness(.9)"};
-let loc={lat:36.2642,lon:2.7539,name:"المدية"},fav=[],si=0,mode="clouds",pts=[];
-try{const s=JSON.parse(localStorage.weather_city_v1);if(s&&Number.isFinite(+s.lat)&&Number.isFinite(+s.lon)&&s.name)loc={lat:+s.lat,lon:+s.lon,name:s.name};const v=JSON.parse(localStorage.weather_fav_v1);if(Array.isArray(v))fav=v}catch{}
-const deg=v=>Math.round(v??0)+"°",hm=s=>s?s.slice(11,16):"--:--",rad=(a,o)=>RAD+a+"&lon="+o+"&zoom=7&overlay=rain",dir=a=>["ش","ش.ش","شرق","ج.ش","ج","ج.غ","غرب","ش.غ"][Math.round((a||0)/45)%8];
-(onresize=()=>{cv.width=innerWidth;cv.height=innerHeight})();
-const drawFav=()=>g("fav").innerHTML=fav.map((c,i)=>`<button type="button" data-i="${i}">${c.name}</button>`).join("");
-g("fav").onclick=e=>{const b=e.target.closest("button"),c=b&&fav[b.dataset.i];if(c)load(c.lat,c.lon,c.name)};
-function theme(wk,iso,lat=36){const d=iso?new Date(iso.slice(0,10)+"T12:00"):new Date(),md=(d.getMonth()+1)*100+d.getDate();si=md>=321&&md<=620?1:md>=621&&md<=922?2:md>=923&&md<=1220?3:0;if(lat<0)si=(si+2)%4;R.setProperty("--g",SG[si][1]);R.setProperty("--h",[-12,-6,0,6,12,18,-16][d.getDay()]+"deg");R.setProperty("--f",WF[wk]||WF.cloudy);return`${d.toLocaleDateString("ar",{weekday:"long"})} (${SG[si][0]})`}
-function bg(m){mode=m;pts=Array.from({length:m=="rain"?80:m=="snow"?65:22},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:m=="rain"?1.5:2+Math.random()*3,vx:m=="rain"?-1:.4-Math.random()*.8,vy:m=="rain"?8:si==2&&m!="snow"?-.6:.9+Math.random()}))}
-(function loop(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle=cx.strokeStyle=mode=="rain"?"#bae6fd88":mode=="snow"?"#fffb":SG[si][2];pts.forEach(p=>{cx.beginPath();mode=="rain"?(cx.moveTo(p.x,p.y),cx.lineTo(p.x-2,p.y+12),cx.stroke()):(cx.arc(p.x,p.y,p.r,0,7),cx.fill());p.x=(p.x+p.vx+cv.width)%cv.width;p.y=(p.y+p.vy+cv.height)%cv.height});requestAnimationFrame(loop)})();
-const info=(w,d=1)=>w==0?{t:d?"سماء صافية":"ليلة صافية",i:d?"☀️":"🌙",b:"none",v:d?"day":"night"}:w<3?{t:"غائم جزئياً",i:d?"🌤️":"☁️",b:"clouds",v:d?"cloudy":"night"}:[3,45,48].includes(+w)?{t:w==3?"غائم":"ضبابي",i:w==3?"☁️":"🌫️",b:"clouds",v:"cloudy"}:[71,73,75,77,85,86].includes(+w)?{t:"ثلوج",i:"❄️",b:"snow",v:"snow"}:{t:w>=95?"عاصفة رعدية":"أمطار",i:w>=95?"⛈️":"🌧️",b:"rain",v:d?"rain":"rainNight"};
-function show(j,aq,md,mn,name,nt){
- g("city").textContent=name;const cu=j.current,d=j.daily,h=j.hourly,cur=info(cu.weather_code,cu.is_day),s=cu.time&&cu.time.slice(11,16),ss=d.sunset&&d.sunset[0]&&d.sunset[0].slice(11,16);
- const tag=theme(cu.is_day&&s&&ss&&Math.abs((+s.slice(0,2)*60+ +s.slice(3))-(+ss.slice(0,2)*60+ +ss.slice(3)))<=60&&cu.weather_code<3?"sunset":cur.v,cu.time,j.latitude??loc.lat);bg(cur.b);
- const pr=(d.precipitation_sum&&d.precipitation_sum[0])||0,w=[cu.weather_code>=95&&"عاصفة رعدية",cu.wind_speed_10m>=45&&"رياح قوية",pr>=15&&"أمطار غزيرة",cu.temperature_2m>=38&&"حرارة مرتفعة",cu.temperature_2m<=2&&"خطر صقيع"].filter(Boolean);
- const lv=cu.weather_code>=95||cu.wind_speed_10m>=70||pr>=35?"#b91c1ccc":w.length>1||cu.wind_speed_10m>=55||pr>=20?"#c2410ccc":"#a16207cc";
- g("al").hidden=!w.length;g("al").style.background=lv;g("al").textContent=w.length?"⚠️ "+w.join(" • "):"";
- const list=MODS.map(([n,c])=>[n,md&&md.current&&md.current[c]]).filter(x=>x[1]!=null),mt=mn&&mn.properties&&mn.properties.timeseries&&mn.properties.timeseries[0]&&mn.properties.timeseries[0].data.instant.details.air_temperature;if(mt!=null)list.push(["MET No",mt]);
- const avg=list.length?list.reduce((a,x)=>a+x[1],0)/list.length:cu.temperature_2m,ac=(aq&&aq.current)||{},dew=cu.temperature_2m-(100-cu.relative_humidity_2m)/5;
- g("hero").innerHTML=`<div class="big">${deg(avg)} ${cur.i}</div><div>${cur.t} • ${list.length||1} مصادر</div><div class="pills"><span>🌡️ ${deg(cu.apparent_temperature)}</span><span>💧 ${Math.round(cu.relative_humidity_2m)}%</span><span>💨 ${Math.round(cu.wind_speed_10m)} ${dir(cu.wind_direction_10m)}</span><span>☀️ UV ${Math.round((d.uv_index_max&&d.uv_index_max[0])||0)}</span><span>🧭 ${Math.round(cu.pressure_msl||0)}</span><span>💦 ${deg(dew)}</span><span>😷 ${Math.round(ac.european_aqi||0)}</span><span>🏜️ ${Math.round(ac.dust||0)}</span></div><div class="pills"><span>🌅 ${hm(d.sunrise&&d.sunrise[0])}</span><span>🌇 ${hm(d.sunset&&d.sunset[0])}</span></div>`;
- g("src").innerHTML=list.length?`<article class="card"><div class="hdr" onclick="this.parentNode.classList.toggle('open')"><b>المصادر (${list.length})</b><span>${deg(avg)}</span></div><div class="det met">${list.map(([n,v])=>`<span>${n}: <b>${deg(v)}</b></span>`).join("")}</div></article>`:"";
-g("out").innerHTML=d.time.map((t,i)=>{const m=info(d.weather_code[i]),b=i*24,dt=i?new Date(t+"T12:00").toLocaleDateString("ar",{weekday:"long",month:"short",day:"numeric"}):"اليوم";return`<article class="card${i?"":" open"}"><div class="hdr" onclick="this.parentNode.classList.toggle('open')"><div><b>${dt}</b><div>${deg(d.temperature_2m_max[i])} / ${deg(d.temperature_2m_min[i])} • 💧 ${Math.round(d.precipitation_probability_max[i]||0)}%</div></div><div>${m.t} ${m.i}</div></div><div class="det"><div class="met"><span>💨 ${Math.round(d.wind_speed_10m_max[i]||0)} كم/س</span><span>☔ ${Number(d.precipitation_sum[i]||0).toFixed(1)} مم</span><span>🌅 ${hm(d.sunrise[i])} / 🌇 ${hm(d.sunset[i])}</span></div><div class="hrs">${[0,3,6,9,12,15,18,21].map(x=>`<div>${x}:00<br>${info(h.weather_code[b+x]??2,x>5&&x<19).i}<br><b>${deg(h.temperature_2m[b+x])}</b><span>${Math.round(h.precipitation_probability[b+x]||0)}%</span></div>`).join("")}</div></div></article>`}).join("");
-g("note").textContent=`احوال الطقس dz • ${tag}${nt?" • "+nt:""} • Open-Meteo & MET Norway`;
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#1458c7" />
+  <title>الطقس</title>
+  <style>
+    :root {
+      --blue-top: #1c65d6;
+      --blue-mid: #1454be;
+      --blue-bot: #0c3e96;
+      --panel: #0a3478;
+      --panel-2: #082b63;
+      --line: rgba(255, 255, 255, 0.14);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.78);
+      --green: #22c55e;
+      --orange: #f9572a;
+      --pill: #efe6f7;
+      --pill-ic: #1a3b7a;
+      --sw-off: #475569;
+      --sw-on: #7c3aed;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--blue-top), var(--blue-mid) 52%, var(--blue-bot));
+    }
+    body {
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+      transition: background 0.35s ease;
+    }
+    body.bg-real { background: linear-gradient(180deg, #1b63d1, #0f48a8 55%, #092c69); }
+    body.bg-cartoon { background: linear-gradient(180deg, #2b8be6, #1d64bd 55%, #163b7a); }
+    body.bg-art { background: linear-gradient(180deg, #2c5b8c, #4a3f78 55%, #1f2b59); }
+    body.bg-dark-real { background: linear-gradient(180deg, #0b1c3d, #0a2554 55%, #061530); }
+    body.bg-dark-art { background: linear-gradient(180deg, #181a3f, #2a1f4d 55%, #0d1633); }
+    body.bg-dark-cartoon { background: linear-gradient(180deg, #142c54, #102344 55%, #09152b); }
+
+    .wrap {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 18px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      margin-bottom: 10px;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 700; margin: 0; }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .row-actions { display: flex; align-items: center; gap: 8px; }
+    [hidden] { display: none !important; }
+
+    /* بطاقة الطقس الرئيسية */
+    .hero {
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8 65%, #1e3a8a);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .city-name { font-size: 22px; font-weight: 700; }
+    .temp-big { font-size: 56px; font-weight: 700; line-height: 1; margin: 10px 0 6px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .chip {
+      background: rgba(8, 25, 62, 0.42);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .panel {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+    .h-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .h-item {
+      min-width: 68px;
+      background: var(--panel-2);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .day-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+    .day-row:last-child { border-bottom: 0; }
+    #note { min-height: 18px; font-size: 13px; color: #fde68a; margin: 0 0 8px; }
+    #sf { display: flex; gap: 8px; margin-bottom: 10px; }
+    #sf input {
+      flex: 1;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: #fff;
+      padding: 10px 12px;
+      font: inherit;
+    }
+    #sf button {
+      border-radius: 12px;
+      border: 0;
+      background: var(--orange);
+      color: #fff;
+      padding: 0 16px;
+      font: inherit;
+      font-weight: 700;
+    }
+    iframe#rad { width: 100%; height: 240px; border: 0; border-radius: 14px; margin-top: 10px; }
+
+    /* تبويب المكان */
+    .loc-card {
+      position: relative;
+      height: 118px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: linear-gradient(125deg, #0077ff, #1ca3ff 60%, #4ec5ff);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      cursor: pointer;
+    }
+    .loc-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot-green {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #16a34a;
+      border: 2px solid #86efac;
+    }
+    .fab {
+      position: fixed;
+      left: 18px;
+      bottom: calc(86px + env(safe-area-inset-bottom));
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      border: 0;
+      background: var(--orange);
+      color: #fff;
+      font-size: 30px;
+      line-height: 1;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      z-index: 20;
+    }
+
+    /* تبويب الموضوع */
+    .subtabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .subtab {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      padding: 8px 2px 10px;
+      position: relative;
+      cursor: pointer;
+    }
+    .subtab.active { color: #fff; font-weight: 700; }
+    .subtab.active::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      left: 34%;
+      right: 34%;
+      height: 3px;
+      border-radius: 3px;
+      background: #fff;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .theme-card {
+      background: var(--panel);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .preview {
+      height: 148px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+    }
+    .strips {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      width: 100%;
+      height: 100%;
+      padding: 0;
+    }
+    .strips i { display: block; height: 100%; }
+    .theme-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 10px;
+      font-size: 13px;
+      min-height: 44px;
+    }
+    .radio {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #22c55e;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .theme-card.selected .radio::after {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .widget-box {
+      background: rgba(15, 23, 42, 0.72);
+      border-radius: 10px;
+      padding: 8px;
+      width: 92%;
+      font-size: 11px;
+    }
+
+    /* القائمة الجانبية (مطابقة لصورة الإعدادات) */
+    #drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 12, 34, 0.55);
+      display: flex;
+      justify-content: flex-start;
+    }
+    .drawer-sheet {
+      width: 82%;
+      max-width: 340px;
+      height: 100%;
+      background: linear-gradient(180deg, #124fb3, #0b3987);
+      padding: calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    .d-group {
+      background: #0a3478;
+      border-radius: 14px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+    .d-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 2px;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .d-row:last-child { border-bottom: 0; }
+    .d-val { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .sw {
+      width: 40px;
+      height: 22px;
+      border-radius: 99px;
+      background: var(--sw-off);
+      position: relative;
+      transition: background 0.2s;
+    }
+    .sw::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      transition: transform 0.2s;
+    }
+    .sw.on { background: var(--sw-on); }
+    .sw.on::after { transform: translateX(-18px); background: #fff; }
+
+    /* الشريط السفلي */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(68px + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #0a357a;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .nav-pill {
+      width: 58px;
+      height: 30px;
+      border-radius: 99px;
+      display: grid;
+      place-items: center;
+
+} else {
+g("note").textContent = لم يتم العثور على "${s}";
 }
-async function load(lat,lon,name){
-const la=+lat,lo=+lon;if(!Number.isFinite(la)||!Number.isFinite(lo))return;
-const a=la.toFixed(4),o=lo.toFixed(4),k=`wx_c_${a}_${o}`,get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
-const [j,aq,md,mn]=await Promise.all([get(`${W}${a}&longitude=${o}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,pressure_msl,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=7`),get(`${A}${a}&longitude=${o}&current=european_aqi,dust,pm10`),get(`${W}${a}&longitude=${o}&current=temperature_2m&models=ecmwf_ifs025,gfs_seamless,icon_seamless,meteofrance_seamless`),get(`${M}${a}&lon=${o}`)]);
-if(j){loc={lat:la,lon:lo,name};try{localStorage.weather_city_v1=JSON.stringify(loc);localStorage[k]=JSON.stringify({j,aq,md,mn})}catch{}if(!g("rad").hidden)g("rad").src=rad(a,o);return show(j,aq,md,mn,name,"")}
-try{const c=JSON.parse(localStorage[k]);if(c&&c.j)return show(c.j,c.aq,c.md,c.mn,name,navigator.onLine?"نسخة محفوظة":"دون إنترنت")}catch{}
-g("note").textContent=navigator.onLine?"تعذر جلب البيانات من الخادم":"لا يوجد اتصال بالإنترنت";
+} catch {
+g("note").textContent = "تعذر البحث حالياً";
 }
-g("sv").onclick=()=>{const i=fav.findIndex(x=>x.name==loc.name);i>-1?fav.splice(i,1):fav.unshift({...loc});fav=fav.slice(0,5);try{localStorage.weather_fav_v1=JSON.stringify(fav)}catch{}drawFav()};
-g("rm").onclick=()=>{g("rad").hidden=!g("rad").hidden;if(!g("rad").hidden)g("rad").src=rad(loc.lat.toFixed(4),loc.lon.toFixed(4))};
-g("f").onclick=()=>g("sf").hidden=!g("sf").hidden;
-g("gps").onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>load(p.coords.latitude,p.coords.longitude,"موقعي الحالي"),()=>g("note").textContent="فعّل GPS");
-g("sf").onsubmit=async e=>{e.preventDefault();let s=g("q").value.trim().replace(/\s+/g," ");if(!s)return;s=FIX[s]||s;try{const find=async(q,l="")=>{const d=await(await fetch(G+encodeURIComponent(q)+"&count=1"+l)).json();return d.results&&d.results[0]};const x=await find(s,"&language=ar")||await find(s.replace(/\s+/g,""))||await find(s);x?(g("sf").hidden=true,load(x.latitude,x.longitude,x.name)):g("note").textContent=`لم يتم العثور على "${s}"`}catch{g("note").textContent="تعذر البحث حالياً"}};
-drawFav();theme("cloudy",null,loc.lat);bg("clouds");load(loc.lat,loc.lon,loc.name);
-</script></body></html> 
+};
+renderThemes();
+drawFav();
+syncDrawer();
+theme("cloudy", pref.bg, loc.lat);
+bg(pref.bg);
+load(loc.lat, loc.lon, loc.name);
