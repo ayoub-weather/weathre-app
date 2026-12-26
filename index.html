@@ -9,7 +9,6 @@ input{width:100%;background:#0a3478}.c{background:#082458e0;border-radius:20px;p
 .di{background:#ffffff14;border:1px solid #ffffff26;border-radius:14px;margin-bottom:6px;overflow:hidden;cursor:pointer}
 .dr{display:grid;grid-template-columns:48px 1fr 48px 30px 30px;gap:4px;align-items:center;padding:9px 10px;font-size:12px}
 .dd{padding:7px 10px;font-size:12px;border-top:1px solid #ffffff22;display:flex;flex-wrap:wrap;gap:8px;background:#0003}
-.ad{background:#ffffff14;border:1px dashed #fde04788;border-radius:16px;padding:9px 12px;margin-bottom:10px}
 nav{position:fixed;inset:auto 0 0;height:68px;background:linear-gradient(transparent,#092c69eb 36%);backdrop-filter:blur(10px);display:grid;grid-template-columns:repeat(3,1fr);transition:.25s}
 nav.hd{transform:translateY(105%)}nav button{background:0;font-size:12px}nav .on{color:#facc15;font-weight:700}
 iframe{width:100%;height:200px;border:0;border-radius:16px}
@@ -20,14 +19,13 @@ iframe{width:100%;height:200px;border:0;border-radius:16px}
 <div class="r"><div><button id="th">◐</button> <b id="ct">المدية</b></div><div><button id="fb">⌕</button> <button id="gp">◎</button> <button id="sv">☆</button> <button id="rm">◉</button> <button id="ut">°C</button></div></div>
 <form id="sf" class="r" hidden><input id="q" placeholder="المدينة..."><button>بحث</button></form>
 <div class="c h"><div class="r"><div><div id="cd" class="s">...</div><div id="tp" class="b">--°</div></div><div id="hi"></div></div><div id="ex" class="s"></div></div>
-<div id="ad" class="ad r"><div><b id="at"></b><div id="as" class="s"></div></div><button onclick="ad.hidden=1">✕</button></div>
 <div class="c"><b>72 ساعة</b><div id="hr" class="hs"></div></div><div id="dy" class="c"></div><iframe id="rad" hidden></iframe></div>
 <div id="tl" hidden><div id="fv"></div></div>
 <nav id="nv"><button data-t="w" class="on">☀ الطقس</button><button data-t="l">⌖ المكان</button><button data-t="t">◐ المظهر</button></nav>
 <script>
-const O="https://open-meteo.com",g=i=>document.getElementById(i),D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],AD=[["إعلان: مظلات للمطر","مقاومة للرياح القوية"],["إعلان: محطة طقس منزلية","قياس الحرارة والرطوبة"],["إعلان: نظارات وواقي UV","حماية للأيام المشمسة"]];
+const O="https://open-meteo.com",g=i=>document.getElementById(i),D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const ic=(c,s=24,n=0)=>`<svg width="${s}" height="${s}" viewBox="0 0 32 34">${c?(c<3?`<circle cx="11" cy="11" r="4.5" fill="${n?"#fef08a":"#fbbf24"}"/>`:"")+'<path class="cb" d="M8 22h16a4.5 4.5 0 0 0 .5-9A6.5 6.5 0 0 0 11.5 11.5 4.8 4.8 0 0 0 8 22Z" fill="#e2e8f0"/>'+(c>3&&c<68?'<path class="rp" d="M12 24l-1.5 3.5h3Z" fill="#38bdf8"/><path class="rp r2" d="M20 24l-1.5 3.5h3Z" fill="#38bdf8"/>':c>=68?'<polygon class="st" points="17,19 12,26 16,26 14,31 21,24 17,24" fill="#fde047"/>':""):n?'<path class="cb" d="M22 20a8 8 0 0 1-10-10 9 9 0 1 0 10 10Z" fill="#fde047"/><circle class="st" cx="23" cy="9" r="1.4" fill="#fef9c3"/>':'<g class="sr" stroke="#fde047" stroke-width="2.2"><path d="M16 2v3M16 27v3M2 16h3M27 16h3M6 6l2 2M24 24l2 2M26 6l-2 2M8 24l-2 2"/></g><circle cx="16" cy="16" r="7" fill="#facc15"/>'}</svg>`;
-const tx=c=>c?c<3?"غائم جزئياً":c<4?"غائم":c<68?"أمطار":"عواصف":"مشمس",ra=()=>{const x=AD[Date.now()/9e3%3|0];g("at").textContent=x[0];g("as").textContent=x[1]};ra();setInterval(ra,9e3);
+const tx=c=>c?c<3?"غائم جزئياً":c<4?"غائم":c<68?"أمطار":"عواصف":"مشمس";
 let f=0,fv=JSON.parse(localStorage.wf||"[]"),lc={n:"المدية",a:36.2642,o:2.7539},ls,sy=0;const tv=v=>Math.round(f?v*1.8+32:v);
 const df=()=>{g("fv").innerHTML="";(fv.length?fv:[lc]).forEach(x=>{const e=document.createElement("div");e.className="c";e.textContent=x.n;e.onclick=()=>{tab("w");ld(x.a,x.o,x.n)};g("fv").append(e)})};
 const tab=t=>{if(t=="t")return document.body.classList.toggle("d");g("tw").hidden=t!="w";g("tl").hidden=t!="l";document.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t==t));g("nv").classList.remove("hd")};
