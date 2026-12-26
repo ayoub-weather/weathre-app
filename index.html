@@ -29,7 +29,7 @@ body.i{--a:#1e1b4b;--b:#3730a3;--c:#4f46e5;--s:#1e1b4bcc;--n:#1e1b4bf2}
 <div id="dw" hidden><div class="pn"><div class="rw"><b>الإعدادات</b><button id="cl">✕</button></div><div class="rw"><span>حفظ المدينة</span><button id="sv">★</button></div><div class="rw"><span>الحرارة</span><button id="ut">°C</button></div><div class="rw"><span>موقعي</span><button id="gg">GPS</button></div></div></div>
 <nav class="nv"><button data-t="w" class="on"><span>☀</span><br>الطقس</button><button data-t="l"><span>📍</span><br>المكان</button><button data-t="t"><span>☆</span><br>الموضوع</button></nav>
 <script>
-const O="https://open-meteo.com",G="https://geocoding-api."+O+"search?name=",A="https://api."+O+"forecast?latitude=",g=i=>document.getElementById(i),D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const P="ht"+"tps://",O="open-meteo"+".com/v1/",G=P+"geocoding-api."+O+"search?name=",A=P+"api."+O+"forecast?latitude=",g=i=>document.getElementById(i),D=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 const ic=(c,n)=>c?c<3?"⛅":c<68?"🌧":"⛈":n?"🌙":"☀",tx=c=>c?c<3?"غائم جزئياً":c<4?"غائم":c<68?"أمطار":"عواصف":"مشمس";
 let pf=JSON.parse(localStorage.wp||'{"f":0,"k":""}'),fv=JSON.parse(localStorage.wf||'[{"n":"المدية","a":36.2642,"o":2.7539}]'),lc=fv[0],ls=null,ed=0;
 const sp=()=>localStorage.wp=JSON.stringify(pf),sf=()=>localStorage.wf=JSON.stringify(fv.slice(0,8)),tv=v=>pf.f?Math.round(v*1.8+32):Math.round(v),un=()=>pf.f?"°F":"°C";
