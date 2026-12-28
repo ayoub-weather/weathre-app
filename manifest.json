@@ -1,7 +1,7 @@
 {
-  "name": "اسم تطبيقك",
+  "name": "DZ أحوال الطقس",
   "short_name": "الاسم المختصر",
-  "description": "وصف قصير لتطبيقك",
+  "description": " الفعالي ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
