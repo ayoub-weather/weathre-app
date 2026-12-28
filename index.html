@@ -34,3 +34,5 @@ const find=async(q,sv)=>{q=q.trim();if(!q)return;try{const d=await(await fetch(U
 onscroll=()=>{const y=scrollY;if(y+innerHeight>=document.documentElement.scrollHeight-24)return g("nv").classList.remove("hd"),sy=y;if(Math.abs(y-sy)>=12){g("nv").classList.toggle("hd",y>120&&y>sy);sy=y}};
 g("op").onclick=()=>g("dw").hidden=0;g("cl").onclick=()=>g("dw").hidden=1;g("th").onclick=()=>tab("t");g("fb").onclick=()=>g("sf").hidden^=1;g("ut").onclick=()=>{f^=1;g("ut").textContent=f?"°F":"°C";ls&&sh(ls,lc.n)};g("sv").onclick=()=>{const i=fv.findIndex(x=>x.n==lc.n);i>-1?fv.splice(i,1):fv.unshift({...lc});ws("wf",JSON.stringify(fv.slice(0,5)));df()};g("sf").onsubmit=e=>{e.preventDefault();find(g("q").value,0)};g("lf").onsubmit=e=>{e.preventDefault();find(g("lq").value,1);g("lq").value=""};document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>tab(b.dataset.t));df();ld(lc.a,lc.o,lc.n);navigator.geolocation?.getCurrentPosition(p=>ld(p.coords.latitude,p.coords.longitude,"موقعي"),()=>{},{enableHighAccuracy:true,timeout:8000});
 </script></body></html>
+<head>
+<link rel="manifest" href="./manifest.json">
